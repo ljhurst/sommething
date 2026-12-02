@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { AddWineModal } from '@/components/modals/AddWineModal';
 import { WineType } from '@/lib/types';
 import type { Wine } from '@/lib/types';
 import type { DioExtractResponse } from '@/lib/dio/types';
+import { makeExtractResponse } from '../../fixtures/dio';
 
-const { mockSearchWines } = vi.hoisted(() => ({ mockSearchWines: vi.fn() }));
+const { mockSearchWines, scan } = vi.hoisted(() => ({
+  mockSearchWines: vi.fn(),
+  scan: { response: undefined as DioExtractResponse | undefined },
+}));
 
 vi.mock('@/hooks/useWines', () => ({
   useWines: () => ({ searchWines: mockSearchWines }),
@@ -14,33 +18,11 @@ vi.mock('@/hooks/useWines', () => ({
 
 vi.mock('@/components/wine/LabelScanner', () => ({
   LabelScanner: ({ onExtracted }: { onExtracted: (r: DioExtractResponse) => Promise<void> }) => (
-    <button type="button" onClick={() => onExtracted(scanResponse)}>
+    <button type="button" onClick={() => onExtracted(scan.response as DioExtractResponse)}>
       Mock scan
     </button>
   ),
 }));
-
-const scanResponse: DioExtractResponse = {
-  schema_version: 1,
-  label: {
-    producer: 'Cloudline Cellars',
-    wine_name: 'Cloudline',
-    vintage: 2023,
-    country_iso_alpha_3: 'USA',
-    region: 'Willamette Valley',
-    appellation: 'Willamette Valley',
-    grape_varieties: ['Pinot Noir'],
-    abv_percent: 13.5,
-    volume_ml: 750,
-    wine_type: 'red',
-    classification: null,
-    closure: null,
-    certifications: [],
-    barcode: null,
-  },
-  enrichment: { matched: true, wine_searcher_url: null, price: 42, critic_score: null },
-  meta: { model: 'claude-haiku-4-5', extracted_at: '2026-07-30T05:41:10Z', warnings: [] },
-};
 
 const cloudline: Wine = {
   id: 'wine-1',
@@ -48,6 +30,7 @@ const cloudline: Wine = {
   winery: 'Cloudline Cellars',
   name: 'Cloudline',
   type: WineType.RED,
+  sparkling: false,
   year: 2021,
   created_at: '2024-01-01T00:00:00Z',
   updated_at: '2024-01-01T00:00:00Z',
@@ -56,6 +39,7 @@ const cloudline: Wine = {
 describe('AddWineModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    scan.response = makeExtractResponse();
     mockSearchWines.mockResolvedValue([cloudline]);
   });
 
@@ -80,5 +64,23 @@ describe('AddWineModal', () => {
 
     expect(screen.getByLabelText('Price (USD)')).toHaveValue(42);
     expect(screen.queryByText(/Listed price/)).not.toBeInTheDocument();
+  });
+
+  it('prefills sparkling from a scan and submits it', async () => {
+    scan.response = makeExtractResponse({ wine_type: 'sparkling' });
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    render(<AddWineModal isOpen onClose={vi.fn()} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: 'Mock scan' }));
+    expect(await screen.findByRole('switch', { name: 'Sparkling' })).toBeChecked();
+
+    await user.click(screen.getByRole('button', { name: 'Add Wine' }));
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ type: WineType.WHITE, sparkling: true })
+      )
+    );
   });
 });

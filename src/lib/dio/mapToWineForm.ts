@@ -2,21 +2,30 @@ import { WineType } from '@/lib/types';
 import type { WineFormData } from '@/lib/types';
 import type { DioLabel } from '@/lib/dio/types';
 
-export function matchWineType(raw: string | null): WineType {
+interface WineStyle {
+  type: WineType;
+  sparkling: boolean;
+}
+
+export function matchWineStyle(raw: string | null): WineStyle {
   if (!raw) {
-    return WineType.OTHER;
+    return { type: WineType.OTHER, sparkling: false };
   }
 
   const normalized = raw.trim().toLowerCase();
+  if (normalized === 'sparkling') {
+    return { type: WineType.WHITE, sparkling: true };
+  }
+
   const match = Object.values(WineType).find((type) => type === normalized);
-  return match ?? WineType.OTHER;
+  return { type: match ?? WineType.OTHER, sparkling: false };
 }
 
 export function mapLabelToWineForm(label: DioLabel, currentYear: number): Partial<WineFormData> {
   return {
     winery: label.producer ?? '',
     name: label.wine_name ?? '',
-    type: matchWineType(label.wine_type),
+    ...matchWineStyle(label.wine_type),
     year: label.vintage ?? currentYear,
   };
 }

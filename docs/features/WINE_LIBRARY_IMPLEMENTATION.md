@@ -24,7 +24,7 @@ April 26, 2026
 - Fields:
   - Winery (required)
   - Wine Name (required)
-  - Type (red/white/rosé/sparkling/dessert/other) (required)
+  - Type (red/white/rosé/dessert/other) (required), plus a Sparkling switch that applies to any colour
   - Year (required)
   - Price (optional)
   - Score 0-100 (optional)
@@ -73,7 +73,7 @@ Enhanced existing hook with:
 
 **Filtering**
 
-- Filter by wine type (all/red/white/rosé/sparkling/dessert/other)
+- Filter by wine type (all/red/white/rosé/dessert/other) and, separately, by Sparkling
 - Combines with search results
 
 **CRUD Operations**

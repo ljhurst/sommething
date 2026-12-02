@@ -5,7 +5,7 @@ import { Modal } from './Modal';
 import { Alert } from '@/components/ui/Alert';
 import { ModalActions } from '@/components/forms/ModalActions';
 import { WineFormFields } from '@/components/forms/WineFormFields';
-import { WineType } from '@/lib/types';
+import { emptyWineFormData } from '@/lib/wineUtils';
 import type { Wine, UpdateWine, WineFormData } from '@/lib/types';
 
 interface EditWineModalProps {
@@ -16,15 +16,7 @@ interface EditWineModalProps {
 }
 
 export function EditWineModal({ isOpen, wine, onClose, onSubmit }: EditWineModalProps) {
-  const [formData, setFormData] = useState<WineFormData>({
-    winery: '',
-    name: '',
-    type: WineType.RED,
-    year: new Date().getFullYear(),
-    price: '',
-    score: '',
-    notes: '',
-  });
+  const [formData, setFormData] = useState<WineFormData>(emptyWineFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,6 +26,7 @@ export function EditWineModal({ isOpen, wine, onClose, onSubmit }: EditWineModal
         winery: wine.winery,
         name: wine.name,
         type: wine.type,
+        sparkling: wine.sparkling,
         year: wine.year,
         price: wine.price?.toString() || '',
         score: wine.score?.toString() || '',
@@ -64,6 +57,7 @@ export function EditWineModal({ isOpen, wine, onClose, onSubmit }: EditWineModal
         winery: formData.winery.trim(),
         name: formData.name.trim(),
         type: formData.type,
+        sparkling: formData.sparkling,
         year: formData.year,
         price: formData.price ? parseFloat(formData.price) : undefined,
         score: formData.score ? parseInt(formData.score) : undefined,

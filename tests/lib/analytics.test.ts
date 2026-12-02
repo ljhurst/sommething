@@ -28,7 +28,7 @@ describe('Analytics', () => {
     {
       winery: 'Winery C',
       name: 'Wine 4',
-      type: WineType.SPARKLING,
+      type: WineType.ROSE,
       year: 2019,
       price: 100.0,
     },

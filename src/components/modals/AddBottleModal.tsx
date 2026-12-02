@@ -241,6 +241,7 @@ function buildNewWine(formData: WineFormData): NewWine {
     winery: formData.winery,
     name: formData.name,
     type: formData.type,
+    sparkling: formData.sparkling,
     year: formData.year,
     price: formData.price ? parseFloat(formData.price) : undefined,
     score: formData.score ? parseInt(formData.score) : undefined,

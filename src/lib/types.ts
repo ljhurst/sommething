@@ -2,7 +2,6 @@ export enum WineType {
   RED = 'red',
   WHITE = 'white',
   ROSE = 'rose',
-  SPARKLING = 'sparkling',
   DESSERT = 'dessert',
   OTHER = 'other',
 }
@@ -26,6 +25,7 @@ export interface Wine {
   winery: string;
   name: string;
   type: WineType;
+  sparkling: boolean;
   year: number;
   price?: number;
   score?: number;
@@ -106,6 +106,7 @@ export interface WineFormData {
   winery: string;
   name: string;
   type: WineType;
+  sparkling: boolean;
   year: number;
   price: string;
   score: string;

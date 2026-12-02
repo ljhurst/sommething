@@ -51,6 +51,7 @@ export function AddWineModal({ isOpen, onClose, onSubmit }: AddWineModalProps) {
         winery: formData.winery.trim(),
         name: formData.name.trim(),
         type: formData.type,
+        sparkling: formData.sparkling,
         year: formData.year,
         price: formData.price ? parseFloat(formData.price) : undefined,
         score: formData.score ? parseInt(formData.score) : undefined,

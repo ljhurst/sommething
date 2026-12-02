@@ -38,7 +38,8 @@ The database uses a **normalized relational schema** that separates wine vintage
 | created_by_user_id | UUID (FK)   | User who added this wine             |
 | winery             | TEXT        | Winery name                          |
 | name               | TEXT        | Wine name                            |
-| type               | wine_type   | red, white, rose, sparkling, dessert |
+| type               | wine_type   | Colour: red/white/rose/dessert/other |
+| sparkling          | BOOLEAN     | Sparkling, any colour                |
 | year               | INTEGER     | Vintage year (1900-2100)             |
 | price              | DECIMAL     | Price (optional)                     |
 | score              | INTEGER     | Score 0-100 (optional)               |

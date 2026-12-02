@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { Modal } from './Modal';
 import { ModalActions } from '@/components/forms/ModalActions';
-import { getWineColor } from '@/lib/wineUtils';
+import { WineSwatch } from '@/components/wine/WineSwatch';
+import { describeWineType } from '@/lib/wineUtils';
 import { formatPrice } from '@/lib/formatUtils';
 import { type BottleInstance, RemovalReason, WineRatingValue } from '@/lib/types';
 import type { WineRating } from '@/lib/types';
@@ -84,12 +85,10 @@ export function BottleDetailModal({
     }
   };
 
-  const color = getWineColor(wine.type);
-
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="Bottle Details" preventClose={submitting}>
       <div className="flex items-start gap-4 mb-6">
-        <div className="w-20 h-20 rounded-full flex-shrink-0" style={{ backgroundColor: color }} />
+        <WineSwatch type={wine.type} sparkling={wine.sparkling} className="h-20 w-20" />
         <div className="flex-1">
           <h3 className="text-2xl font-bold text-gray-900 mb-1">{wine.name}</h3>
           <p className="text-lg text-gray-600">{wine.winery}</p>
@@ -99,7 +98,7 @@ export function BottleDetailModal({
       <div className="space-y-3 mb-6">
         <div className="flex justify-between py-2 border-b">
           <span className="text-gray-600">Type</span>
-          <span className="font-medium text-gray-900 capitalize">{wine.type}</span>
+          <span className="font-medium text-gray-900 capitalize">{describeWineType(wine)}</span>
         </div>
         <div className="flex justify-between py-2 border-b">
           <span className="text-gray-600">Year</span>

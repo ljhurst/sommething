@@ -22,6 +22,7 @@ export default function WinesPage() {
   const [selectedWine, setSelectedWine] = useState<Wine | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<WineType | 'all'>('all');
+  const [onlySparkling, setOnlySparkling] = useState(false);
 
   const loadWines = useCallback(async () => {
     setLoading(true);
@@ -77,6 +78,7 @@ export default function WinesPage() {
 
   const filteredWines = wines.filter((wine) => {
     if (filterType !== 'all' && wine.type !== filterType) return false;
+    if (onlySparkling && !wine.sparkling) return false;
     return true;
   });
 
@@ -138,6 +140,17 @@ export default function WinesPage() {
               {type}
             </button>
           ))}
+          <button
+            onClick={() => setOnlySparkling(!onlySparkling)}
+            aria-pressed={onlySparkling}
+            className={`px-3 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-colors ${
+              onlySparkling
+                ? 'bg-wine-red text-white'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+            }`}
+          >
+            Sparkling
+          </button>
         </div>
       </div>
 

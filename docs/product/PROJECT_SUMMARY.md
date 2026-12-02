@@ -127,7 +127,7 @@ Run full validation: `npm run validate`
 - **Wine Red**: `#722F37` (primary brand color)
 - **Wine White**: `#F4E8C1` (white wine bottles)
 - **Wine Rosé**: `#FFB6C1` (rosé bottles)
-- **Wine Sparkling**: `#FFD700` (sparkling bottles)
+- **Sparkling**: not a colour; sparkling wines keep their colour and get a bubbles pattern
 
 ### Typography
 
@@ -178,7 +178,7 @@ Run full validation: `npm run validate`
 
 ### Enums
 
-- `wine_type`: red, white, rose, sparkling, dessert, other
+- `wine_type`: red, white, rose, dessert, other (the unused `sparkling` value remains in the enum)
 - `rating_type`: thumbs_up, thumbs_down
 
 **See**: `docs/database/SCHEMA.md` for complete schema documentation

@@ -1,3 +1,5 @@
+import { Switch } from '@/components/ui/Switch';
+import { WineSwatch } from '@/components/wine/WineSwatch';
 import { WineType, type WineFormData } from '@/lib/types';
 import { FormInput } from './FormInput';
 import { FormTextarea } from './FormTextarea';
@@ -44,7 +46,12 @@ export function WineFormFields({
       />
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">Wine Type *</label>
+        <label className="mb-2 block text-sm font-medium text-gray-700">Wine Type *</label>
+        <WineSwatch
+          type={value.type}
+          sparkling={value.sparkling}
+          className="mx-auto mb-3 h-[4.5rem] w-[4.5rem]"
+        />
         <div className="grid grid-cols-2 gap-2">
           {Object.values(WineType).map((type) => (
             <button
@@ -64,6 +71,13 @@ export function WineFormFields({
         </div>
         {errors.type && <p className="mt-1 text-sm text-red-600">{errors.type}</p>}
       </div>
+
+      <Switch
+        label="Sparkling"
+        checked={value.sparkling}
+        onChange={(sparkling) => onChange({ ...value, sparkling })}
+        disabled={disabled}
+      />
 
       <FormInput
         label="Year *"
