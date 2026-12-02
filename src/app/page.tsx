@@ -19,9 +19,11 @@ import { useWines } from '@/hooks/useWines';
 import { useSpaces } from '@/hooks/useSpaces';
 import { useConsumption } from '@/hooks/useConsumption';
 import { useCurrentSpace } from '@/hooks/useCurrentSpace';
+import { useSpaceBottleCounts } from '@/hooks/useSpaceBottleCounts';
 import { useModalState } from '@/hooks/useModalState';
 import { useDragAndDrop } from '@/hooks/useDragAndDrop';
 import { useAuth } from '@/contexts/AuthContext';
+import { applyLiveCount } from '@/lib/spaceUtils';
 import { WineGlassIcon } from '@/components/icons';
 import {
   RemovalReason,
@@ -45,6 +47,7 @@ export default function Home() {
   const { bottles, loading, error, addBottleWithWine, updateBottle, refetch } = useBottleOperations(
     currentSpace?.id
   );
+  const bottleCounts = useSpaceBottleCounts(spaces, `${currentSpace?.id}:${bottles.length}`);
   const { updateWine, getWine } = useWines();
   const { consumeBottle } = useConsumption();
   const { isDragging, handleDragStart, handleDragEnd, handleDragCancel } = useDragAndDrop({
@@ -66,18 +69,13 @@ export default function Home() {
   const [view3D, setView3D] = useState(false);
   const [userRole, setUserRole] = useState<'owner' | 'editor' | 'viewer'>('owner');
 
-  const bottleCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    spaces.forEach((space) => {
-      counts[space.id] = 0;
-    });
-    bottles.forEach((bottle) => {
-      if (bottle.space_id && counts[bottle.space_id] !== undefined) {
-        counts[bottle.space_id]++;
-      }
-    });
-    return counts;
-  }, [spaces, bottles]);
+  const displayCounts = useMemo(
+    () =>
+      currentSpace && !loading
+        ? applyLiveCount(bottleCounts, currentSpace.id, bottles.length)
+        : bottleCounts,
+    [bottleCounts, currentSpace, loading, bottles]
+  );
 
   useEffect(() => {
     const checkDesktop = () => {
@@ -175,7 +173,7 @@ export default function Home() {
           <SpaceSwitcher
             spaces={spaces}
             currentSpaceId={currentSpace?.id || null}
-            bottleCounts={bottleCounts}
+            bottleCounts={displayCounts}
             onSpaceChange={selectSpace}
             onCreateNew={createSpaceModal.open}
           />

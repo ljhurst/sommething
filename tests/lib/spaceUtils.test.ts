@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  applyLiveCount,
   calculateCapacity,
   formatCapacity,
   getSpaceTypeLabel,
@@ -8,6 +9,22 @@ import {
 import type { Space } from '@/lib/types';
 
 describe('Space Utilities', () => {
+  describe('applyLiveCount', () => {
+    it('replaces the count for the given space and leaves the others', () => {
+      const counts = { 'space-1': 0, 'space-2': 1 };
+
+      expect(applyLiveCount(counts, 'space-2', 2)).toEqual({ 'space-1': 0, 'space-2': 2 });
+    });
+
+    it('does not mutate the original counts', () => {
+      const counts = { 'space-1': 0 };
+
+      applyLiveCount(counts, 'space-1', 5);
+
+      expect(counts).toEqual({ 'space-1': 0 });
+    });
+  });
+
   describe('calculateCapacity', () => {
     const mockSpace: Space = {
       id: 'space-1',
