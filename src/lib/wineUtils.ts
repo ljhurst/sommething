@@ -1,4 +1,5 @@
 import { WineType } from './types';
+import type { WineFormData } from './types';
 
 export function getWineColor(type: WineType): string {
   const colors: Record<WineType, string> = {
@@ -11,4 +12,23 @@ export function getWineColor(type: WineType): string {
   };
 
   return colors[type];
+}
+
+export function emptyWineFormData(): WineFormData {
+  return {
+    winery: '',
+    name: '',
+    type: WineType.RED,
+    year: new Date().getFullYear(),
+    price: '',
+    score: '',
+    notes: '',
+  };
+}
+
+export function splitSearchTerms(query: string): string[] {
+  return query
+    .split(/\s+/)
+    .map((term) => term.replace(/[,()"%*_\\]/g, ''))
+    .filter(Boolean);
 }

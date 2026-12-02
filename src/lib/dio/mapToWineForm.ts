@@ -21,6 +21,10 @@ export function mapLabelToWineForm(label: DioLabel, currentYear: number): Partia
   };
 }
 
+export function describeLabel(label: DioLabel): string {
+  return [label.producer, label.wine_name, label.vintage].filter(Boolean).join(' ');
+}
+
 export function summarizeLabelDetails(label: DioLabel): string {
   const parts: string[] = [];
 

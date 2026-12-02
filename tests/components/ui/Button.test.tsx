@@ -22,6 +22,13 @@ describe('Button', () => {
     expect(button.className).toContain('text-gray-700');
   });
 
+  it('applies link variant', () => {
+    render(<Button variant="link">Back</Button>);
+    const button = screen.getByRole('button');
+    expect(button.className).toContain('text-wine-red');
+    expect(button.className).toContain('border-transparent');
+  });
+
   it('applies danger variant', () => {
     render(<Button variant="danger">Delete</Button>);
     const button = screen.getByRole('button');

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
 import { TABLES, ERROR_MESSAGES } from '@/lib/constants';
+import { splitSearchTerms } from '@/lib/wineUtils';
 import type { Wine, NewWine, UpdateWine } from '@/lib/types';
 
 export function useWines() {
@@ -91,16 +92,18 @@ export function useWines() {
 
   const searchWines = useCallback(
     async (query: string): Promise<Wine[]> => {
-      if (!user) {
+      const terms = splitSearchTerms(query);
+      if (!user || terms.length === 0) {
         return [];
       }
 
       const result = await execute(async () => {
-        const { data, error: fetchError } = await supabase
-          .from(TABLES.WINES)
-          .select('*')
-          .or(`winery.ilike.%${query}%,name.ilike.%${query}%`)
-          .order('winery', { ascending: true });
+        let builder = supabase.from(TABLES.WINES).select('*');
+        for (const term of terms) {
+          builder = builder.or(`winery.ilike.%${term}%,name.ilike.%${term}%`);
+        }
+
+        const { data, error: fetchError } = await builder.order('winery', { ascending: true });
 
         if (fetchError) throw fetchError;
         return data || [];

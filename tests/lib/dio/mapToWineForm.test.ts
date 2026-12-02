@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { matchWineType, mapLabelToWineForm, summarizeLabelDetails } from '@/lib/dio/mapToWineForm';
+import {
+  describeLabel,
+  matchWineType,
+  mapLabelToWineForm,
+  summarizeLabelDetails,
+} from '@/lib/dio/mapToWineForm';
 import { WineType } from '@/lib/types';
 import type { DioLabel } from '@/lib/dio/types';
 
@@ -109,5 +114,16 @@ describe('summarizeLabelDetails', () => {
     expect(result).toContain('AVA');
     expect(result).toContain('Cork');
     expect(result).toContain('Organic, Biodynamic');
+  });
+});
+
+describe('describeLabel', () => {
+  it('joins producer, wine name and vintage', () => {
+    expect(describeLabel(makeLabel())).toBe('Cloudline Cellars Cloudline 2023');
+  });
+
+  it('skips the parts the label is missing', () => {
+    expect(describeLabel(makeLabel({ vintage: null }))).toBe('Cloudline Cellars Cloudline');
+    expect(describeLabel(makeLabel({ producer: null, wine_name: null }))).toBe('2023');
   });
 });
