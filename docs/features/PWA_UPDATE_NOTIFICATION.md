@@ -189,6 +189,12 @@ All validations pass:
 - Formatting: ✅
 - Unit tests: ✅ (91 tests)
 
+## Development
+
+The service worker only runs in production builds. In development (`next dev`) it is not registered
+and any worker left from an earlier run is removed, because its cache-first handling of JS chunks
+serves stale code after a rebuild. To try the PWA locally, run `next build` then `next start`.
+
 ## Testing Update Flow
 
 To test the update notification:
