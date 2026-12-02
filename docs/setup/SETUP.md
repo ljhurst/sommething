@@ -120,7 +120,8 @@ Vercel will automatically deploy on every push to your main branch.
 
 - PWA features only work over HTTPS or on localhost
 - Check that `manifest.json` is accessible at `/manifest.json`
-- Verify service worker is registered in browser DevTools > Application > Service Workers
+- Verify service worker is registered in browser DevTools > Application > Service Workers. It only
+  registers in production builds (`npm run build` then `npm start`); `npm run dev` removes it
 
 ### 3D view not showing
 
