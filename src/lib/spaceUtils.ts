@@ -6,6 +6,14 @@ export function calculateCapacity(space: Space, bottleCount: number) {
   return { total, used: bottleCount, percentage };
 }
 
+export function applyLiveCount(
+  counts: Record<string, number>,
+  spaceId: string,
+  liveCount: number
+): Record<string, number> {
+  return { ...counts, [spaceId]: liveCount };
+}
+
 export function formatCapacity(used: number, total: number): string {
   const percentage = total > 0 ? Math.round((used / total) * 100) : 0;
   return `${used}/${total} (${percentage}%)`;
