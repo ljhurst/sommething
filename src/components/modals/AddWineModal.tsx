@@ -128,7 +128,7 @@ export function AddWineModal({ isOpen, onClose, onSubmit }: AddWineModalProps) {
 
         {priceSuggestion != null && (
           <Alert variant="info">
-            Found listed price: ${priceSuggestion.toFixed(2)}{' '}
+            Listed price ${priceSuggestion.toFixed(2)}{' '}
             <button
               type="button"
               onClick={handleUseSuggestedPrice}

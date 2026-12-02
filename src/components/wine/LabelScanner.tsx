@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Alert } from '@/components/ui/Alert';
+import { CameraIcon } from '@/components/icons';
 import type { DioExtractResponse } from '@/lib/dio/types';
 
 const MAX_PHOTOS = 4;
@@ -63,6 +64,7 @@ export function LabelScanner({ onExtracted }: LabelScannerProps) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [isScanning, setIsScanning] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFilesSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files ?? []);
@@ -114,28 +116,18 @@ export function LabelScanner({ onExtracted }: LabelScannerProps) {
   };
 
   return (
-    <div className="space-y-3 p-3 border border-gray-200 rounded-lg bg-gray-50">
-      <div className="flex items-center justify-between">
-        <label htmlFor="label-photos" className="text-sm font-medium text-gray-700">
-          Scan a label photo
-        </label>
-        <label
-          htmlFor="label-photos"
-          className="text-sm text-wine-red hover:underline cursor-pointer"
-        >
-          {photos.length > 0 ? 'Add photo' : 'Choose photo(s)'}
-        </label>
-        <input
-          id="label-photos"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          multiple
-          className="hidden"
-          disabled={isScanning || photos.length >= MAX_PHOTOS}
-          onChange={handleFilesSelected}
-        />
-      </div>
+    <div className="space-y-3">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        multiple
+        aria-label="Label photo"
+        className="hidden"
+        disabled={isScanning || photos.length >= MAX_PHOTOS}
+        onChange={handleFilesSelected}
+      />
 
       {error && <Alert variant="error">{error}</Alert>}
 
@@ -162,16 +154,30 @@ export function LabelScanner({ onExtracted }: LabelScannerProps) {
         </div>
       )}
 
-      <Button
-        type="button"
-        variant="secondary"
-        fullWidth
-        loading={isScanning}
-        disabled={photos.length === 0}
-        onClick={handleScan}
-      >
-        Scan Label
-      </Button>
+      {photos.length === 0 ? (
+        <Button type="button" fullWidth onClick={() => inputRef.current?.click()}>
+          <span className="flex items-center justify-center gap-2">
+            <CameraIcon />
+            Snap the label
+          </span>
+        </Button>
+      ) : (
+        <>
+          <Button type="button" fullWidth loading={isScanning} onClick={handleScan}>
+            {isScanning ? 'Scanning…' : 'Scan label'}
+          </Button>
+          {photos.length < MAX_PHOTOS && (
+            <button
+              type="button"
+              disabled={isScanning}
+              onClick={() => inputRef.current?.click()}
+              className="block mx-auto text-sm text-wine-red hover:underline disabled:opacity-50"
+            >
+              Snap another
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }
