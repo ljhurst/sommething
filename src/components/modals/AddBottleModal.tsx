@@ -23,9 +23,7 @@ interface AddBottleModalProps {
 }
 
 type Stage =
-  | { kind: 'find' }
-  | { kind: 'match'; wines: Wine[]; scanned: string }
-  | { kind: 'create' };
+  { kind: 'find' } | { kind: 'match'; wines: Wine[]; scanned: string } | { kind: 'create' };
 
 export function AddBottleModal({
   isOpen,
