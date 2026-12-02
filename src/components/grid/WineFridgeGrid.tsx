@@ -16,6 +16,8 @@ import type { BottleInstance } from '@/lib/types';
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
 
 interface WineFridgeGridProps {
+  rows: number;
+  columns: number;
   bottles: BottleInstance[];
   onBottleClick: (bottle: BottleInstance) => void;
   onEmptySlotClick: (slotNumber: number) => void;
@@ -26,6 +28,8 @@ interface WineFridgeGridProps {
 }
 
 export function WineFridgeGrid({
+  rows,
+  columns,
   bottles,
   onBottleClick,
   onEmptySlotClick,
@@ -35,7 +39,7 @@ export function WineFridgeGrid({
   isDragging,
 }: WineFridgeGridProps) {
   const [activeBottle, setActiveBottle] = useState<BottleInstance | null>(null);
-  const slots = Array.from({ length: 24 }, (_, i) => i + 1);
+  const slots = Array.from({ length: rows * columns }, (_, i) => i + 1);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -75,7 +79,10 @@ export function WineFridgeGrid({
       onDragCancel={handleDragCancel}
     >
       <div className="w-full max-w-4xl mx-auto">
-        <div className="grid grid-cols-4 gap-3 md:gap-4 p-4 pt-6">
+        <div
+          className="grid gap-3 md:gap-4 p-4 pt-6"
+          style={{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}
+        >
           {slots.map((slotNumber) => {
             const bottle = getBottleAtSlot(slotNumber, bottles);
             return (

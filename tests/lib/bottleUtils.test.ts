@@ -5,10 +5,18 @@ import type { BottleInstance } from '@/lib/types';
 describe('Bottle Utilities', () => {
   describe('getAvailableSlots', () => {
     it('should return all slots when no bottles exist', () => {
-      const slots = getAvailableSlots([]);
+      const slots = getAvailableSlots([], 24);
       expect(slots).toHaveLength(24);
       expect(slots).toContain(1);
       expect(slots).toContain(24);
+    });
+
+    it('should size the slot list from the capacity', () => {
+      const slots = getAvailableSlots([], 12);
+      expect(slots).toHaveLength(12);
+      expect(slots[0]).toBe(1);
+      expect(slots[11]).toBe(12);
+      expect(slots).not.toContain(13);
     });
 
     it('should return only unoccupied slots', () => {
@@ -31,7 +39,7 @@ describe('Bottle Utilities', () => {
         },
       ];
 
-      const slots = getAvailableSlots(bottles);
+      const slots = getAvailableSlots(bottles, 24);
       expect(slots).toHaveLength(22);
       expect(slots).not.toContain(1);
       expect(slots).not.toContain(5);

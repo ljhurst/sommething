@@ -239,15 +239,19 @@ export default function Home() {
               {view3D && isDesktop ? (
                 <WineFridge3D bottles={bottles} onBottleClick={handleBottleClick} />
               ) : (
-                <WineFridgeGrid
-                  bottles={bottles}
-                  onBottleClick={handleBottleClick}
-                  onEmptySlotClick={handleEmptySlotClick}
-                  onDragStart={handleDragStart}
-                  onDragEnd={handleDragEnd}
-                  onDragCancel={handleDragCancel}
-                  isDragging={isDragging}
-                />
+                currentSpace && (
+                  <WineFridgeGrid
+                    rows={currentSpace.rows}
+                    columns={currentSpace.columns}
+                    bottles={bottles}
+                    onBottleClick={handleBottleClick}
+                    onEmptySlotClick={handleEmptySlotClick}
+                    onDragStart={handleDragStart}
+                    onDragEnd={handleDragEnd}
+                    onDragCancel={handleDragCancel}
+                    isDragging={isDragging}
+                  />
+                )
               )}
             </>
           )}
