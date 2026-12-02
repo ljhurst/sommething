@@ -6,9 +6,9 @@ import { Alert } from '@/components/ui/Alert';
 import { ModalActions } from '@/components/forms/ModalActions';
 import { WineFormFields } from '@/components/forms/WineFormFields';
 import { LabelScanner } from '@/components/wine/LabelScanner';
-import { mapLabelToWineForm, summarizeLabelDetails } from '@/lib/dio/mapToWineForm';
-import { useWines } from '@/hooks/useWines';
-import { WineType } from '@/lib/types';
+import { PriceSuggestionAlert } from '@/components/wine/PriceSuggestionAlert';
+import { useScanPrefill } from '@/hooks/useScanPrefill';
+import { emptyWineFormData } from '@/lib/wineUtils';
 import type { NewWine, Wine, WineFormData } from '@/lib/types';
 import type { DioExtractResponse } from '@/lib/dio/types';
 
@@ -19,41 +19,16 @@ interface AddWineModalProps {
 }
 
 export function AddWineModal({ isOpen, onClose, onSubmit }: AddWineModalProps) {
-  const { searchWines } = useWines();
-  const [formData, setFormData] = useState<WineFormData>({
-    winery: '',
-    name: '',
-    type: WineType.RED,
-    year: new Date().getFullYear(),
-    price: '',
-    score: '',
-    notes: '',
-  });
+  const [formData, setFormData] = useState<WineFormData>(emptyWineFormData);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [possibleDuplicates, setPossibleDuplicates] = useState<Wine[]>([]);
-  const [priceSuggestion, setPriceSuggestion] = useState<number | null>(null);
+  const { priceSuggestion, applyScan, applySuggestedPrice, clearPriceSuggestion } =
+    useScanPrefill(setFormData);
 
   const handleExtracted = async (response: DioExtractResponse) => {
-    setFormData((prev) => ({
-      ...prev,
-      ...mapLabelToWineForm(response.label, new Date().getFullYear()),
-      notes: summarizeLabelDetails(response.label),
-    }));
-    setPriceSuggestion(response.enrichment.matched ? (response.enrichment.price ?? null) : null);
-
-    const query = `${response.label.producer ?? ''} ${response.label.wine_name ?? ''}`.trim();
-    if (query) {
-      const matches = await searchWines(query);
-      setPossibleDuplicates(matches);
-    }
-  };
-
-  const handleUseSuggestedPrice = () => {
-    if (priceSuggestion != null) {
-      setFormData((prev) => ({ ...prev, price: String(priceSuggestion) }));
-      setPriceSuggestion(null);
-    }
+    const { matches } = await applyScan(response);
+    setPossibleDuplicates(matches);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -91,18 +66,10 @@ export function AddWineModal({ isOpen, onClose, onSubmit }: AddWineModalProps) {
 
   const handleClose = () => {
     if (!isSubmitting) {
-      setFormData({
-        winery: '',
-        name: '',
-        type: WineType.RED,
-        year: new Date().getFullYear(),
-        price: '',
-        score: '',
-        notes: '',
-      });
+      setFormData(emptyWineFormData());
       setError(null);
       setPossibleDuplicates([]);
-      setPriceSuggestion(null);
+      clearPriceSuggestion();
       onClose();
     }
   };
@@ -127,16 +94,7 @@ export function AddWineModal({ isOpen, onClose, onSubmit }: AddWineModalProps) {
         )}
 
         {priceSuggestion != null && (
-          <Alert variant="info">
-            Listed price ${priceSuggestion.toFixed(2)}{' '}
-            <button
-              type="button"
-              onClick={handleUseSuggestedPrice}
-              className="underline hover:no-underline"
-            >
-              Use it
-            </button>
-          </Alert>
+          <PriceSuggestionAlert price={priceSuggestion} onUse={applySuggestedPrice} />
         )}
 
         <WineFormFields value={formData} onChange={setFormData} disabled={isSubmitting} />

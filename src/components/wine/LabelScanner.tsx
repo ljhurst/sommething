@@ -13,7 +13,7 @@ const MAX_DIMENSION = 1600;
 const JPEG_QUALITY = 0.85;
 
 interface LabelScannerProps {
-  onExtracted: (response: DioExtractResponse) => void;
+  onExtracted: (response: DioExtractResponse) => void | Promise<void>;
 }
 
 interface Photo {
@@ -105,9 +105,9 @@ export function LabelScanner({ onExtracted }: LabelScannerProps) {
       }
 
       const result = (await response.json()) as DioExtractResponse;
+      await onExtracted(result);
       photos.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
       setPhotos([]);
-      onExtracted(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to scan label');
     } finally {
@@ -167,14 +167,15 @@ export function LabelScanner({ onExtracted }: LabelScannerProps) {
             {isScanning ? 'Scanning…' : 'Scan label'}
           </Button>
           {photos.length < MAX_PHOTOS && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              fullWidth
               disabled={isScanning}
               onClick={() => inputRef.current?.click()}
-              className="block mx-auto text-sm text-wine-red hover:underline disabled:opacity-50"
             >
               Snap another
-            </button>
+            </Button>
           )}
         </>
       )}

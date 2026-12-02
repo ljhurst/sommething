@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { LabelScanner } from '@/components/wine/LabelScanner';
 import type { DioExtractResponse } from '@/lib/dio/types';
 
@@ -122,6 +122,34 @@ describe('LabelScanner', () => {
       '/api/extract-label',
       expect.objectContaining({ method: 'POST' })
     );
+  });
+
+  it('stays on scanning until onExtracted finishes, then clears the photos', async () => {
+    vi.mocked(fetch).mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(mockResponse),
+    } as Response);
+
+    let finishExtracting: () => void = () => {};
+    const onExtracted = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishExtracting = resolve;
+        })
+    );
+    render(<LabelScanner onExtracted={onExtracted} />);
+
+    selectFiles(screen.getByLabelText('Label photo'), [makeFile()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Scan label' }));
+
+    await waitFor(() => expect(onExtracted).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'Scanning…' })).toBeDisabled();
+    expect(screen.getByAltText('Label photo 1')).toBeInTheDocument();
+
+    await act(async () => finishExtracting());
+
+    await waitFor(() => expect(screen.queryByAltText('Label photo 1')).not.toBeInTheDocument());
+    expect(screen.getByRole('button', { name: 'Snap the label' })).toBeInTheDocument();
   });
 
   it('shows an error and keeps photos selected when the scan fails', async () => {
