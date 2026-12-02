@@ -14,7 +14,6 @@ describe('Wine Types', () => {
     expect(WineType.RED).toBe('red');
     expect(WineType.WHITE).toBe('white');
     expect(WineType.ROSE).toBe('rose');
-    expect(WineType.SPARKLING).toBe('sparkling');
     expect(WineType.DESSERT).toBe('dessert');
     expect(WineType.OTHER).toBe('other');
   });
@@ -36,6 +35,7 @@ describe('Wine Types', () => {
       winery: 'Château Margaux',
       name: 'Margaux',
       type: WineType.RED,
+      sparkling: false,
       year: 2015,
       price: 450.0,
       score: 95,
@@ -67,6 +67,7 @@ describe('Wine Types', () => {
       winery: 'Domaine de la Romanée-Conti',
       name: 'Romanée-Conti',
       type: WineType.RED,
+      sparkling: false,
       year: 2018,
       price: 15000.0,
       score: 100,

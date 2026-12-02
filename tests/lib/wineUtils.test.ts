@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { emptyWineFormData, getWineColor, splitSearchTerms } from '@/lib/wineUtils';
+import {
+  describeWineType,
+  emptyWineFormData,
+  getWineColor,
+  splitSearchTerms,
+} from '@/lib/wineUtils';
 import { WineType } from '@/lib/types';
 
 describe('Wine Utilities', () => {
@@ -16,8 +21,8 @@ describe('Wine Utilities', () => {
       expect(getWineColor(WineType.ROSE)).toBe('#FFB6C1');
     });
 
-    it('should return correct color for sparkling wine', () => {
-      expect(getWineColor(WineType.SPARKLING)).toBe('#FFD700');
+    it('should fall back to the other color for an unknown type', () => {
+      expect(getWineColor('sparkling' as WineType)).toBe(getWineColor(WineType.OTHER));
     });
   });
 
@@ -50,11 +55,22 @@ describe('Wine Utilities', () => {
         winery: '',
         name: '',
         type: WineType.RED,
+        sparkling: false,
         year: new Date().getFullYear(),
         price: '',
         score: '',
         notes: '',
       });
+    });
+  });
+
+  describe('describeWineType', () => {
+    it('names just the colour for a still wine', () => {
+      expect(describeWineType({ type: WineType.ROSE, sparkling: false })).toBe('rose');
+    });
+
+    it('adds sparkling for a sparkling wine', () => {
+      expect(describeWineType({ type: WineType.ROSE, sparkling: true })).toBe('rose · sparkling');
     });
   });
 });

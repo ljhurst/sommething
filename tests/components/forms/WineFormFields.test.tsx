@@ -3,12 +3,14 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { WineFormFields } from '@/components/forms/WineFormFields';
 import { WineType, type WineFormData } from '@/lib/types';
+import { getWineColor } from '@/lib/wineUtils';
 
 describe('WineFormFields', () => {
   const defaultFormData: WineFormData = {
     winery: '',
     name: '',
     type: WineType.RED,
+    sparkling: false,
     year: 2024,
     price: '',
     score: '',
@@ -32,6 +34,7 @@ describe('WineFormFields', () => {
       winery: 'Test Winery',
       name: 'Test Wine',
       type: WineType.RED,
+      sparkling: false,
       year: 2020,
       price: '50',
       score: '95',
@@ -76,12 +79,59 @@ describe('WineFormFields', () => {
 
   it('highlights selected wine type', () => {
     const handleChange = vi.fn();
-    const formData = { ...defaultFormData, type: WineType.SPARKLING };
+    const formData = { ...defaultFormData, type: WineType.ROSE };
 
     render(<WineFormFields value={formData} onChange={handleChange} />);
 
-    const sparklingButton = screen.getByRole('button', { name: /sparkling/i });
-    expect(sparklingButton.className).toContain('bg-wine-red');
+    const roseButton = screen.getByRole('button', { name: /^rose$/i });
+    expect(roseButton.className).toContain('bg-wine-red');
+  });
+
+  it('toggles sparkling independently of the colour', async () => {
+    const handleChange = vi.fn();
+    const user = userEvent.setup();
+    const formData = { ...defaultFormData, type: WineType.ROSE };
+
+    render(<WineFormFields value={formData} onChange={handleChange} />);
+
+    const toggle = screen.getByRole('switch', { name: 'Sparkling' });
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+
+    expect(handleChange).toHaveBeenCalledWith(
+      expect.objectContaining({ type: WineType.ROSE, sparkling: true })
+    );
+  });
+
+  it('shows the sparkling switch as on', () => {
+    render(<WineFormFields value={{ ...defaultFormData, sparkling: true }} onChange={vi.fn()} />);
+
+    expect(screen.getByRole('switch', { name: 'Sparkling' })).toBeChecked();
+  });
+
+  it('previews the selected colour in the sparkling row', () => {
+    render(
+      <WineFormFields value={{ ...defaultFormData, type: WineType.ROSE }} onChange={vi.fn()} />
+    );
+
+    expect(screen.getByTestId('wine-swatch')).toHaveStyle({
+      backgroundColor: getWineColor(WineType.ROSE),
+    });
+  });
+
+  it('draws bubbles on the preview only when sparkling is on', () => {
+    const { rerender } = render(<WineFormFields value={defaultFormData} onChange={vi.fn()} />);
+    expect(screen.queryByTestId('bubble-pattern')).not.toBeInTheDocument();
+
+    rerender(<WineFormFields value={{ ...defaultFormData, sparkling: true }} onChange={vi.fn()} />);
+    expect(screen.getByTestId('bubble-pattern')).toBeInTheDocument();
+  });
+
+  it('disables the sparkling switch with the form', () => {
+    render(<WineFormFields value={defaultFormData} onChange={vi.fn()} disabled />);
+
+    expect(screen.getByRole('switch', { name: 'Sparkling' })).toBeDisabled();
   });
 
   it('hides notes when showNotes is false', () => {
@@ -123,7 +173,7 @@ describe('WineFormFields', () => {
     expect(screen.getByRole('button', { name: /^red$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^white$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^rose$/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^sparkling$/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^sparkling$/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^dessert$/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^other$/i })).toBeInTheDocument();
   });

@@ -1,3 +1,4 @@
+import { describeWineType } from '@/lib/wineUtils';
 import type { Wine } from '@/lib/types';
 
 interface WineOptionProps {
@@ -18,7 +19,7 @@ export function WineOption({ wine, selected, onSelect }: WineOptionProps) {
     >
       <div className="font-medium text-gray-900">{wine.winery}</div>
       <div className="text-sm text-gray-600">
-        {wine.name} • {wine.year} • {wine.type}
+        {wine.name} • {wine.year} • {describeWineType(wine)}
       </div>
       {wine.price && <div className="text-xs text-gray-500 mt-1">${wine.price}</div>}
     </button>

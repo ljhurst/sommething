@@ -51,7 +51,7 @@ The app is designed mobile-first because that's where you'll use it most:
   - Red wines: Deep burgundy/crimson
   - White wines: Pale gold/straw
   - Rosé: Soft pink
-  - Sparkling: Champagne gold with subtle bubble effect
+  - Sparkling: any colour, with a subtle bubble pattern over it
   - Empty slots: Subtle gray outline or wire rack visual
 - Truncated winery name overlaid on bottle
 - Slot number in corner for reference

@@ -10,6 +10,7 @@ describe('BottleCircle', () => {
     winery: 'Test Winery',
     name: 'Test Wine',
     type: WineType.RED,
+    sparkling: false,
     year: 2020,
     price: 25.0,
     created_at: new Date().toISOString(),
@@ -63,5 +64,32 @@ describe('BottleCircle', () => {
 
     const button = getByLabelText('Test Winery Test Wine');
     expect(button).toBeInTheDocument();
+  });
+
+  it('should draw bubbles on a sparkling wine', () => {
+    const sparkling: BottleInstance = {
+      ...mockBottle,
+      wine: { ...mockWine, sparkling: true },
+    };
+    const { getByTestId } = render(<BottleCircle bottle={sparkling} onClick={vi.fn()} />);
+
+    expect(getByTestId('bubble-pattern')).toBeInTheDocument();
+  });
+
+  it('should keep the bubbles off the winery text', () => {
+    const sparkling: BottleInstance = {
+      ...mockBottle,
+      wine: { ...mockWine, sparkling: true },
+    };
+    const { getByTestId } = render(<BottleCircle bottle={sparkling} onClick={vi.fn()} />);
+
+    const circles = Array.from(getByTestId('bubble-pattern').querySelectorAll('circle'));
+    expect(circles.every((c) => Math.abs(Number(c.getAttribute('cy')) - 50) >= 10)).toBe(true);
+  });
+
+  it('should not draw bubbles on a still wine', () => {
+    const { queryByTestId } = render(<BottleCircle bottle={mockBottle} onClick={vi.fn()} />);
+
+    expect(queryByTestId('bubble-pattern')).not.toBeInTheDocument();
   });
 });

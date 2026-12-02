@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   describeLabel,
-  matchWineType,
+  matchWineStyle,
   mapLabelToWineForm,
   summarizeLabelDetails,
 } from '@/lib/dio/mapToWineForm';
@@ -28,18 +28,21 @@ function makeLabel(overrides: Partial<DioLabel> = {}): DioLabel {
   };
 }
 
-describe('matchWineType', () => {
-  it('matches a known wine_type case-insensitively', () => {
-    expect(matchWineType('Red')).toBe(WineType.RED);
-    expect(matchWineType('SPARKLING')).toBe(WineType.SPARKLING);
+describe('matchWineStyle', () => {
+  it('matches a known colour case-insensitively and is not sparkling', () => {
+    expect(matchWineStyle('Red')).toEqual({ type: WineType.RED, sparkling: false });
+  });
+
+  it('reads sparkling as a white sparkling wine', () => {
+    expect(matchWineStyle('SPARKLING')).toEqual({ type: WineType.WHITE, sparkling: true });
   });
 
   it('falls back to OTHER for an unrecognized wine_type', () => {
-    expect(matchWineType('orange')).toBe(WineType.OTHER);
+    expect(matchWineStyle('orange')).toEqual({ type: WineType.OTHER, sparkling: false });
   });
 
   it('falls back to OTHER for null', () => {
-    expect(matchWineType(null)).toBe(WineType.OTHER);
+    expect(matchWineStyle(null)).toEqual({ type: WineType.OTHER, sparkling: false });
   });
 });
 
@@ -50,8 +53,14 @@ describe('mapLabelToWineForm', () => {
       winery: 'Cloudline Cellars',
       name: 'Cloudline',
       type: WineType.RED,
+      sparkling: false,
       year: 2023,
     });
+  });
+
+  it('marks a sparkling label as sparkling', () => {
+    const result = mapLabelToWineForm(makeLabel({ wine_type: 'sparkling' }), 2026);
+    expect(result).toMatchObject({ type: WineType.WHITE, sparkling: true });
   });
 
   it('falls back to the current year when vintage is null', () => {

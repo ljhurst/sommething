@@ -5,6 +5,7 @@ export interface CellarWineSummary {
   winery: string;
   name: string;
   type: string;
+  sparkling: boolean;
   year: number;
   price: number | null;
   score: number | null;
@@ -17,6 +18,7 @@ export interface RatedWineSummary {
   winery: string;
   name: string;
   type: string;
+  sparkling: boolean;
   year: number;
   rating: 'thumbs_up' | 'thumbs_down';
   consumedAt: string;
@@ -29,6 +31,7 @@ interface CellarWineRow {
     winery: string;
     name: string;
     type: string;
+    sparkling: boolean;
     year: number;
     price: number | null;
     score: number | null;
@@ -41,7 +44,7 @@ export async function getCellarWines(client: SupabaseClient): Promise<CellarWine
   const { data, error } = await client
     .from(TABLES.BOTTLES)
     .select(
-      'slot_position, wine:wines!inner(winery, name, type, year, price, score, notes), space:spaces!inner(name)'
+      'slot_position, wine:wines!inner(winery, name, type, sparkling, year, price, score, notes), space:spaces!inner(name)'
     )
     .order('added_at', { ascending: true });
 
@@ -57,6 +60,7 @@ export async function getCellarWines(client: SupabaseClient): Promise<CellarWine
       winery: row.wine.winery,
       name: row.wine.name,
       type: row.wine.type,
+      sparkling: row.wine.sparkling,
       year: row.wine.year,
       price: row.wine.price ?? null,
       score: row.wine.score ?? null,
@@ -74,6 +78,7 @@ interface RatedWineRow {
     winery: string;
     name: string;
     type: string;
+    sparkling: boolean;
     year: number;
   } | null;
 }
@@ -84,7 +89,7 @@ export async function getRatedWines(
 ): Promise<RatedWineSummary[]> {
   const { data, error } = await client
     .from(TABLES.CONSUMPTIONS)
-    .select('consumed_at, notes, rating, wine:wines!inner(winery, name, type, year)')
+    .select('consumed_at, notes, rating, wine:wines!inner(winery, name, type, sparkling, year)')
     .not('rating', 'is', null)
     .order('consumed_at', { ascending: false })
     .limit(limit);
@@ -106,6 +111,7 @@ export async function getRatedWines(
       winery: row.wine.winery,
       name: row.wine.name,
       type: row.wine.type,
+      sparkling: row.wine.sparkling,
       year: row.wine.year,
       rating: row.rating,
       consumedAt: row.consumed_at,

@@ -1,5 +1,6 @@
 'use client';
 
+import { BubblePattern } from './BubblePattern';
 import { getWineColor } from '@/lib/wineUtils';
 import type { BottleInstance } from '@/lib/types';
 
@@ -29,6 +30,7 @@ export function BottleCircle({ bottle, onClick, isOver = false }: BottleCirclePr
         style={{ backgroundColor: color }}
         aria-label={`${wine.winery} ${wine.name}`}
       >
+        {wine.sparkling && <BubblePattern clearCenter />}
         <div className="absolute inset-0 flex flex-col items-center justify-center p-2 gap-0.5">
           <span className="text-xs font-bold text-white text-center line-clamp-1 drop-shadow-md">
             {wine.winery}

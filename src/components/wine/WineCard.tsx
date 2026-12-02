@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Wine } from '@/lib/types';
-import { getWineColor } from '@/lib/wineUtils';
+import { WineSwatch } from '@/components/wine/WineSwatch';
+import { describeWineType } from '@/lib/wineUtils';
 import { formatPrice } from '@/lib/formatUtils';
 
 interface WineCardProps {
@@ -32,15 +33,12 @@ export function WineCard({ wine, onEdit, onDelete, getUsage }: WineCardProps) {
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-6 hover:shadow-md transition-shadow">
       <div className="flex items-start gap-4">
-        <div
-          className="w-16 h-16 rounded-full flex-shrink-0"
-          style={{ backgroundColor: getWineColor(wine.type) }}
-        />
+        <WineSwatch type={wine.type} sparkling={wine.sparkling} className="h-16 w-16" />
         <div className="flex-1 min-w-0">
           <h3 className="font-bold text-lg text-gray-900 truncate">{wine.name}</h3>
           <p className="text-gray-600 truncate">{wine.winery}</p>
           <div className="flex items-center gap-3 mt-2 text-sm text-gray-500">
-            <span className="capitalize">{wine.type}</span>
+            <span className="capitalize">{describeWineType(wine)}</span>
             <span>•</span>
             <span>{wine.year}</span>
             {wine.price && (

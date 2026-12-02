@@ -40,6 +40,7 @@ describe('useConsumption', () => {
       winery: 'Test Winery',
       name: 'Test Wine',
       type: WineType.RED,
+      sparkling: false,
       year: 2020,
       price: 50,
       created_at: '2024-01-01T00:00:00Z',

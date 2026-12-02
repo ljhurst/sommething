@@ -155,11 +155,11 @@ Try adding different wine types to see the colors:
 
 - Winery: `Dom Pérignon`
 - Name: `Champagne`
-- Type: `Sparkling`
+- Type: `White`, with **Sparkling** switched on
 - Year: `2012`
 - Price: `200`
 
-You should now see different colored circles! 🔴⚪🌸🥂
+You should now see different colored circles, and the sparkling one has bubbles! 🔴⚪🌸🥂
 
 ### Test 3: View Bottle Details
 
@@ -292,7 +292,7 @@ npm run dev -- -p 3001
 Here's a checklist of things to try:
 
 - [ ] Add a bottle to slot 1
-- [ ] Add bottles of different types (red, white, rosé, sparkling)
+- [ ] Add bottles of different colors (red, white, rosé), including a sparkling one with the Sparkling switch on
 - [ ] View bottle details by clicking
 - [ ] Navigate between bottles with Previous/Next
 - [ ] Mark a bottle as consumed
@@ -329,8 +329,8 @@ Want to quickly populate your fridge? Here's some sample data:
 
 ### Sparkling
 
-7. Dom Pérignon, Champagne, 2012, $200, Score: 96
-8. Veuve Clicquot, Brut, 2015, $60, Score: 90
+7. Dom Pérignon, Champagne, 2012, $200, Score: 96 (white, sparkling)
+8. Veuve Clicquot, Brut, 2015, $60, Score: 90 (white, sparkling)
 
 ---
 
