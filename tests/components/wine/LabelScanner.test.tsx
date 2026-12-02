@@ -25,6 +25,8 @@ const mockResponse: DioExtractResponse = {
   meta: { model: 'claude-haiku-4-5', extracted_at: '2026-07-30T05:41:10.081662Z', warnings: [] },
 };
 
+let nextBlobId = 0;
+
 function makeFile(name = 'label.jpg'): File {
   return new File(['fake-image-bytes'], name, { type: 'image/jpeg' });
 }
@@ -53,7 +55,7 @@ describe('LabelScanner', () => {
     vi.stubGlobal(
       'URL',
       Object.assign(Object.create(URL), {
-        createObjectURL: vi.fn(() => 'blob:mock'),
+        createObjectURL: vi.fn(() => `blob:mock-${nextBlobId++}`),
         revokeObjectURL: vi.fn(),
       })
     );
@@ -71,9 +73,35 @@ describe('LabelScanner', () => {
     vi.restoreAllMocks();
   });
 
-  it('disables the scan button until a photo is selected', () => {
+  it('offers to snap the label and hides the scan button until one exists', () => {
     render(<LabelScanner onExtracted={vi.fn()} />);
-    expect(screen.getByRole('button', { name: 'Scan Label' })).toBeDisabled();
+
+    expect(screen.getByRole('button', { name: 'Snap the label' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Scan label' })).not.toBeInTheDocument();
+  });
+
+  it('swaps to scan label with a snap another link once a photo is selected', () => {
+    render(<LabelScanner onExtracted={vi.fn()} />);
+
+    selectFiles(screen.getByLabelText('Label photo'), [makeFile()]);
+
+    expect(screen.getByRole('button', { name: 'Scan label' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Snap another' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Snap the label' })).not.toBeInTheDocument();
+  });
+
+  it('hides snap another once the photo limit is reached', () => {
+    render(<LabelScanner onExtracted={vi.fn()} />);
+
+    selectFiles(screen.getByLabelText('Label photo'), [
+      makeFile('1.jpg'),
+      makeFile('2.jpg'),
+      makeFile('3.jpg'),
+      makeFile('4.jpg'),
+    ]);
+
+    expect(screen.getByRole('button', { name: 'Scan label' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Snap another' })).not.toBeInTheDocument();
   });
 
   it('scans selected photos and calls onExtracted on success', async () => {
@@ -85,12 +113,8 @@ describe('LabelScanner', () => {
     const onExtracted = vi.fn();
     render(<LabelScanner onExtracted={onExtracted} />);
 
-    const input = screen.getByLabelText('Scan a label photo', { selector: 'input' });
-    selectFiles(input, [makeFile()]);
-
-    const scanButton = screen.getByRole('button', { name: 'Scan Label' });
-    expect(scanButton).not.toBeDisabled();
-    fireEvent.click(scanButton);
+    selectFiles(screen.getByLabelText('Label photo'), [makeFile()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Scan label' }));
 
     await waitFor(() => expect(onExtracted).toHaveBeenCalledWith(mockResponse));
 
@@ -109,12 +133,12 @@ describe('LabelScanner', () => {
     const onExtracted = vi.fn();
     render(<LabelScanner onExtracted={onExtracted} />);
 
-    const input = screen.getByLabelText('Scan a label photo', { selector: 'input' });
-    selectFiles(input, [makeFile()]);
-    fireEvent.click(screen.getByRole('button', { name: 'Scan Label' }));
+    selectFiles(screen.getByLabelText('Label photo'), [makeFile()]);
+    fireEvent.click(screen.getByRole('button', { name: 'Scan label' }));
 
     await waitFor(() => expect(screen.getByText('boom')).toBeInTheDocument());
     expect(onExtracted).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Scan Label' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Scan label' })).toBeEnabled();
+    expect(screen.getByAltText('Label photo 1')).toBeInTheDocument();
   });
 });

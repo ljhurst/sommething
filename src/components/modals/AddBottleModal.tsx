@@ -160,7 +160,7 @@ export function AddBottleModal({
           onClick={() => setMode('select')}
           className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             mode === 'select'
-              ? 'bg-wine-red text-white'
+              ? 'bg-white text-gray-900 border border-gray-300 shadow-sm'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
         >
@@ -171,7 +171,7 @@ export function AddBottleModal({
           onClick={() => setMode('create')}
           className={`flex-1 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
             mode === 'create'
-              ? 'bg-wine-red text-white'
+              ? 'bg-white text-gray-900 border border-gray-300 shadow-sm'
               : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
           }`}
         >
@@ -265,7 +265,7 @@ export function AddBottleModal({
 
             {priceSuggestion != null && (
               <Alert variant="info">
-                Found listed price: ${priceSuggestion.toFixed(2)}{' '}
+                Listed price ${priceSuggestion.toFixed(2)}{' '}
                 <button
                   type="button"
                   onClick={handleUseSuggestedPrice}
