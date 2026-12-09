@@ -10,13 +10,13 @@ interface HeaderProps {
 }
 
 export function Header({ onMenuClick, showSpaceSwitcher = false, spaceSwitcher }: HeaderProps) {
-  const { user, signOut } = useAuth();
+  const { user, loading, signOut } = useAuth();
 
   return (
     <header className="mb-6">
-      {user ? (
+      {user || loading ? (
         <>
-          {/* Logged In: Row 1 + Row 2 */}
+          {/* Logged In: Row 1 + Row 2, also held while the session is checked */}
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <button
@@ -36,23 +36,27 @@ export function Header({ onMenuClick, showSpaceSwitcher = false, spaceSwitcher }
               <h1 className="text-3xl md:text-4xl font-bold text-wine-red">Sommething</h1>
             </div>
 
-            <div className="flex items-center gap-3">
-              {/* Mobile: Profile Icon with Dropdown */}
-              <div className="md:hidden">
-                <ProfileDropdown userEmail={user.email || ''} onSignOut={signOut} />
-              </div>
+            {user ? (
+              <div className="flex items-center gap-3">
+                {/* Mobile: Profile Icon with Dropdown */}
+                <div className="md:hidden">
+                  <ProfileDropdown userEmail={user.email || ''} onSignOut={signOut} />
+                </div>
 
-              {/* Desktop: Welcome message + Sign Out button */}
-              <div className="hidden md:flex items-center gap-3">
-                <span className="text-sm text-gray-600">Welcome, {user.email}</span>
-                <button
-                  onClick={() => signOut()}
-                  className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
-                >
-                  Sign Out
-                </button>
+                {/* Desktop: Welcome message + Sign Out button */}
+                <div className="hidden md:flex items-center gap-3">
+                  <span className="text-sm text-gray-600">Welcome, {user.email}</span>
+                  <button
+                    onClick={() => signOut()}
+                    className="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors text-sm font-medium"
+                  >
+                    Sign Out
+                  </button>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div className="w-10 h-10" aria-hidden="true" />
+            )}
           </div>
 
           {/* Row 2: Context (Space Switcher) */}
