@@ -1,21 +1,27 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
+import { useKeyedLoad } from './useKeyedLoad';
 import { TABLES, ERROR_MESSAGES } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandling';
 import { getUserEmail } from '@/lib/userUtils';
 import type { BottleInstance, NewBottleInstance, UpdateBottleInstance } from '@/lib/types';
 
+// Parking slot for a swap: a space holds at most one bottle per slot.
+const TEMP_SLOT = 9999;
+
 export function useBottles(spaceId?: string) {
   const { user } = useAuth();
-  const { loading, error, setError, execute, executeWithBool } = useSupabaseOperation();
+  const { error, setError, execute, executeWithBool } = useSupabaseOperation();
   const [bottles, setBottles] = useState<BottleInstance[]>([]);
-  const [fetchLoading, setFetchLoading] = useState(true);
+  const key = `${user?.id ?? ''}:${spaceId ?? ''}`;
+  const { loading, start } = useKeyedLoad(key);
 
   const fetchBottles = useCallback(async () => {
+    const load = start(key);
+
     try {
-      setFetchLoading(true);
       setError(null);
 
       if (!user || !spaceId) {
@@ -45,13 +51,13 @@ export function useBottles(spaceId?: string) {
         }))
       );
 
-      setBottles(bottlesWithUsers);
+      if (load.isCurrent()) setBottles(bottlesWithUsers);
     } catch (err) {
-      setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
+      if (load.isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
     } finally {
-      setFetchLoading(false);
+      load.finish();
     }
-  }, [user, spaceId, setError]);
+  }, [user, spaceId, key, start, setError]);
 
   const addBottle = useCallback(
     async (bottle: NewBottleInstance): Promise<BottleInstance | null> => {
@@ -107,6 +113,50 @@ export function useBottles(spaceId?: string) {
     [executeWithBool]
   );
 
+  const saveQueue = useRef<Promise<void>>(Promise.resolve());
+
+  const moveBottle = useCallback(
+    async (bottleId: string, targetSlot: number): Promise<boolean> => {
+      const source = bottles.find((b) => b.id === bottleId);
+      if (!source || source.slot_position === targetSlot) return true;
+      const sourceSlot = source.slot_position;
+      const target = bottles.find((b) => b.slot_position === targetSlot);
+
+      const moved = new Map([[source.id, targetSlot]]);
+      const original = new Map([[source.id, sourceSlot]]);
+      if (target) {
+        moved.set(target.id, sourceSlot);
+        original.set(target.id, targetSlot);
+      }
+      setBottles((prev) => withSlots(prev, moved));
+
+      const saves: SlotSave[] = target
+        ? [
+            { id: target.id, slot: TEMP_SLOT },
+            { id: source.id, slot: targetSlot },
+            { id: target.id, slot: sourceSlot },
+          ]
+        : [{ id: source.id, slot: targetSlot }];
+
+      // Chained so a second drag can't interleave its saves with this one's.
+      const run = saveQueue.current.then(() => saveSlots(saves));
+      saveQueue.current = run.catch(() => undefined);
+
+      try {
+        await run;
+        return true;
+      } catch (err) {
+        // Put the move back, then reload in case a swap saved partway. The reload clears
+        // errors as it starts, so set ours after it.
+        setBottles((prev) => withSlots(prev, original));
+        void fetchBottles();
+        setError(getErrorMessage(err, ERROR_MESSAGES.UPDATE_FAILED('bottle')));
+        return false;
+      }
+    },
+    [bottles, fetchBottles, setError]
+  );
+
   const deleteBottle = useCallback(
     async (id: string): Promise<boolean> => {
       return executeWithBool(async () => {
@@ -126,11 +176,36 @@ export function useBottles(spaceId?: string) {
 
   return {
     bottles,
-    loading: fetchLoading || loading,
+    loading,
     error,
     addBottle,
     updateBottle,
+    moveBottle,
     deleteBottle,
     refetch: fetchBottles,
   };
+}
+
+function withSlots(bottles: BottleInstance[], slots: Map<string, number>): BottleInstance[] {
+  return bottles
+    .map((b) => {
+      const slot = slots.get(b.id);
+      return slot === undefined ? b : { ...b, slot_position: slot };
+    })
+    .sort((a, b) => a.slot_position - b.slot_position);
+}
+
+interface SlotSave {
+  id: string;
+  slot: number;
+}
+
+async function saveSlots(saves: SlotSave[]): Promise<void> {
+  for (const { id, slot } of saves) {
+    const { error } = await supabase
+      .from(TABLES.BOTTLES)
+      .update({ slot_position: slot })
+      .eq('id', id);
+    if (error) throw error;
+  }
 }

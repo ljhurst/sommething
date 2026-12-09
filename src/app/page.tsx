@@ -44,15 +44,14 @@ export default function Home() {
   const { user, loading: authLoading } = useAuth();
   const { spaces, loading: spacesLoading, addSpace, getSpaceMembers } = useSpaces();
   const { currentSpace, selectSpace } = useCurrentSpace(spaces);
-  const { bottles, loading, error, addBottleWithWine, updateBottle, refetch } = useBottleOperations(
+  const { bottles, loading, error, addBottleWithWine, moveBottle, refetch } = useBottleOperations(
     currentSpace?.id
   );
   const bottleCounts = useSpaceBottleCounts(spaces, `${currentSpace?.id}:${bottles.length}`);
   const { updateWine, getWine } = useWines();
   const { consumeBottle } = useConsumption();
   const { isDragging, handleDragStart, handleDragEnd, handleDragCancel } = useDragAndDrop({
-    bottles,
-    updateBottle,
+    moveBottle,
   });
 
   const addModal = useModalState();
@@ -68,6 +67,15 @@ export default function Home() {
   const [isDesktop, setIsDesktop] = useState(false);
   const [view3D, setView3D] = useState(false);
   const [userRole, setUserRole] = useState<'owner' | 'editor' | 'viewer'>('owner');
+
+  const view = getHomeView({
+    authLoading,
+    signedIn: !!user,
+    spacesLoading,
+    hasSpaces: spaces.length > 0,
+    hasCurrentSpace: !!currentSpace,
+    bottlesLoading: loading,
+  });
 
   const displayCounts = useMemo(
     () =>
@@ -167,34 +175,38 @@ export default function Home() {
 
   return (
     <PageLayout
-      showSpaceSwitcher={!!(user && spaces.length > 0)}
+      showSpaceSwitcher={view === 'loading' || view === 'ready'}
       spaceSwitcher={
-        <div className="flex items-center gap-2">
-          <SpaceSwitcher
-            spaces={spaces}
-            currentSpaceId={currentSpace?.id || null}
-            bottleCounts={displayCounts}
-            onSpaceChange={selectSpace}
-            onCreateNew={createSpaceModal.open}
-          />
-          {currentSpace && user?.id === currentSpace.owner_user_id && (
-            <button
-              onClick={shareSpaceModal.open}
-              className="p-2 text-gray-600 hover:text-wine-red transition-colors"
-              title="Share space"
-              aria-label="Share space"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
-                />
-              </svg>
-            </button>
-          )}
-        </div>
+        spaces.length === 0 ? (
+          <div className="h-[38px] w-40 rounded-lg bg-gray-100 animate-pulse" aria-hidden="true" />
+        ) : (
+          <div className="flex items-center gap-2">
+            <SpaceSwitcher
+              spaces={spaces}
+              currentSpaceId={currentSpace?.id || null}
+              bottleCounts={displayCounts}
+              onSpaceChange={selectSpace}
+              onCreateNew={createSpaceModal.open}
+            />
+            {currentSpace && user?.id === currentSpace.owner_user_id && (
+              <button
+                onClick={shareSpaceModal.open}
+                className="p-2 text-gray-600 hover:text-wine-red transition-colors"
+                title="Share space"
+                aria-label="Share space"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"
+                  />
+                </svg>
+              </button>
+            )}
+          </div>
+        )
       }
     >
       {error && (
@@ -203,7 +215,9 @@ export default function Home() {
         </div>
       )}
 
-      {!user && (
+      {view === 'loading' && <LoadingSpinner message="Loading your collection..." />}
+
+      {view === 'signedOut' && (
         <EmptyState
           title="Welcome to Sommething"
           message="Track your wine collection with elegance and ease. Sign in to get started."
@@ -212,50 +226,42 @@ export default function Home() {
         />
       )}
 
-      {user && (authLoading || loading || spacesLoading) && (
-        <LoadingSpinner message="Loading your collection..." />
+      {view === 'noSpaces' && (
+        <EmptyState
+          icon={<WineGlassIcon className="w-16 h-16 text-wine-red" />}
+          title="Create Your First Space"
+          message="Get started by creating a storage space for your wine collection. You can create multiple spaces like fridges, cellars, or racks."
+          actionLabel="Create Your First Space"
+          onAction={createSpaceModal.open}
+        />
       )}
 
-      {user && !authLoading && !loading && !spacesLoading && (
-        <>
-          {spaces.length === 0 ? (
-            <EmptyState
-              icon={<WineGlassIcon className="w-16 h-16 text-wine-red" />}
-              title="Create Your First Space"
-              message="Get started by creating a storage space for your wine collection. You can create multiple spaces like fridges, cellars, or racks."
-              actionLabel="Create Your First Space"
-              onAction={createSpaceModal.open}
-            />
-          ) : (
-            <>
-              {isDesktop && currentSpace && (
-                <div className="flex justify-end mb-4">
-                  <Button onClick={() => setView3D(!view3D)} className="text-sm">
-                    {view3D ? '2D Grid' : '3D View'}
-                  </Button>
-                </div>
-              )}
-
-              {view3D && isDesktop ? (
-                <WineFridge3D bottles={bottles} onBottleClick={handleBottleClick} />
-              ) : (
-                currentSpace && (
-                  <WineFridgeGrid
-                    rows={currentSpace.rows}
-                    columns={currentSpace.columns}
-                    bottles={bottles}
-                    onBottleClick={handleBottleClick}
-                    onEmptySlotClick={handleEmptySlotClick}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                    onDragCancel={handleDragCancel}
-                    isDragging={isDragging}
-                  />
-                )
-              )}
-            </>
+      {view === 'ready' && currentSpace && (
+        <div className="animate-fade-in motion-reduce:animate-none">
+          {isDesktop && (
+            <div className="flex justify-end mb-4">
+              <Button onClick={() => setView3D(!view3D)} className="text-sm">
+                {view3D ? '2D Grid' : '3D View'}
+              </Button>
+            </div>
           )}
-        </>
+
+          {view3D && isDesktop ? (
+            <WineFridge3D bottles={bottles} onBottleClick={handleBottleClick} />
+          ) : (
+            <WineFridgeGrid
+              rows={currentSpace.rows}
+              columns={currentSpace.columns}
+              bottles={bottles}
+              onBottleClick={handleBottleClick}
+              onEmptySlotClick={handleEmptySlotClick}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+              isDragging={isDragging}
+            />
+          )}
+        </div>
       )}
 
       {currentSpace && (
@@ -310,4 +316,25 @@ export default function Home() {
       )}
     </PageLayout>
   );
+}
+
+type HomeView = 'loading' | 'signedOut' | 'noSpaces' | 'ready';
+
+interface HomeLoadState {
+  authLoading: boolean;
+  signedIn: boolean;
+  spacesLoading: boolean;
+  hasSpaces: boolean;
+  hasCurrentSpace: boolean;
+  bottlesLoading: boolean;
+}
+
+function getHomeView(state: HomeLoadState): HomeView {
+  if (state.authLoading) return 'loading';
+  if (!state.signedIn) return 'signedOut';
+  if (state.spacesLoading) return 'loading';
+  if (!state.hasSpaces) return 'noSpaces';
+  // The current space is picked in an effect after the spaces arrive.
+  if (!state.hasCurrentSpace || state.bottlesLoading) return 'loading';
+  return 'ready';
 }
