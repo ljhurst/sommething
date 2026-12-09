@@ -203,7 +203,7 @@ export default function Home() {
         </div>
       )}
 
-      {!user && (
+      {!authLoading && !user && (
         <EmptyState
           title="Welcome to Sommething"
           message="Track your wine collection with elegance and ease. Sign in to get started."
@@ -212,7 +212,7 @@ export default function Home() {
         />
       )}
 
-      {user && (authLoading || loading || spacesLoading) && (
+      {(authLoading || (user && (loading || spacesLoading))) && (
         <LoadingSpinner message="Loading your collection..." />
       )}
 
