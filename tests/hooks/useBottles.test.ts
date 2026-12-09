@@ -484,60 +484,60 @@ describe('useBottles', () => {
     });
   });
 
-  describe('loading', () => {
-    function deferred<T>() {
-      let resolve!: (value: T) => void;
-      const promise = new Promise<T>((r) => {
-        resolve = r;
-      });
-      return { promise, resolve };
-    }
+  function deferred<T>() {
+    let resolve!: (value: T) => void;
+    const promise = new Promise<T>((r) => {
+      resolve = r;
+    });
+    return { promise, resolve };
+  }
 
-    function signIn() {
-      vi.mocked(useAuth).mockReturnValue({
-        user: mockUser,
-        session: null,
-        loading: false,
-        signUp: vi.fn(),
-        signIn: vi.fn(),
-        signOut: vi.fn(),
-      });
-      vi.mocked(supabase.rpc).mockImplementation(
-        vi.fn().mockResolvedValue({
-          data: 'test@example.com',
-          error: null,
-        }) as unknown as typeof supabase.rpc
-      );
-    }
+  function signIn() {
+    vi.mocked(useAuth).mockReturnValue({
+      user: mockUser,
+      session: null,
+      loading: false,
+      signUp: vi.fn(),
+      signIn: vi.fn(),
+      signOut: vi.fn(),
+    });
+    vi.mocked(supabase.rpc).mockImplementation(
+      vi.fn().mockResolvedValue({
+        data: 'test@example.com',
+        error: null,
+      }) as unknown as typeof supabase.rpc
+    );
+  }
 
-    // Each fetch for a space resolves when the test says so, to control response order.
-    function mockFetches() {
-      const pending = new Map<
-        string,
-        ReturnType<typeof deferred<{ data: BottleInstance[]; error: null }>>[]
-      >();
-      const update = vi.fn();
-      vi.mocked(supabase.from).mockImplementation((() => ({
-        select: () => ({
-          eq: (_column: string, spaceId: string) => ({
-            order: () => {
-              const d = deferred<{ data: BottleInstance[]; error: null }>();
-              pending.set(spaceId, [...(pending.get(spaceId) ?? []), d]);
-              return d.promise;
-            },
-          }),
+  // Each fetch for a space resolves when the test says so, to control response order.
+  function mockFetches() {
+    const pending = new Map<
+      string,
+      ReturnType<typeof deferred<{ data: BottleInstance[]; error: null }>>[]
+    >();
+    const update = vi.fn();
+    vi.mocked(supabase.from).mockImplementation((() => ({
+      select: () => ({
+        eq: (_column: string, spaceId: string) => ({
+          order: () => {
+            const d = deferred<{ data: BottleInstance[]; error: null }>();
+            pending.set(spaceId, [...(pending.get(spaceId) ?? []), d]);
+            return d.promise;
+          },
         }),
-        update,
-      })) as unknown as typeof supabase.from);
-      const respond = (spaceId: string, data: BottleInstance[]) => {
-        const queue = pending.get(spaceId) ?? [];
-        const next = queue.shift();
-        if (!next) throw new Error(`no pending fetch for ${spaceId}`);
-        next.resolve({ data, error: null });
-      };
-      return { respond, update };
-    }
+      }),
+      update,
+    })) as unknown as typeof supabase.from);
+    const respond = (spaceId: string, data: BottleInstance[]) => {
+      const queue = pending.get(spaceId) ?? [];
+      const next = queue.shift();
+      if (!next) throw new Error(`no pending fetch for ${spaceId}`);
+      next.resolve({ data, error: null });
+    };
+    return { respond, update };
+  }
 
+  describe('loading', () => {
     it('stays false while a bottle update is saving', async () => {
       signIn();
       const { respond, update } = mockFetches();
@@ -616,6 +616,101 @@ describe('useBottles', () => {
       await act(async () => respond('space-1', mockBottles));
       expect(result.current.loading).toBe(false);
       expect(result.current.bottles).toEqual([expect.objectContaining({ id: 'bottle-2' })]);
+    });
+  });
+
+  describe('moveBottle', () => {
+    // Records each save as [bottle id, slot] and resolves it when the test says so.
+    function mockSaves(update: ReturnType<typeof vi.fn>) {
+      const saves: [string, number][] = [];
+      const gates: ReturnType<typeof deferred<{ error: Error | null }>>[] = [];
+      update.mockImplementation((updates: { slot_position: number }) => ({
+        eq: (_column: string, id: string) => {
+          saves.push([id, updates.slot_position]);
+          const gate = deferred<{ error: Error | null }>();
+          gates.push(gate);
+          return gate.promise;
+        },
+      }));
+      const settleNext = async (error: Error | null = null) => {
+        await waitFor(() => expect(gates.length).toBeGreaterThan(0));
+        gates.shift()!.resolve({ error });
+      };
+      return { saves, settleNext };
+    }
+
+    async function renderLoaded() {
+      signIn();
+      const fetches = mockFetches();
+      const hook = renderHook(() => useBottles('space-1'));
+      fetches.respond('space-1', mockBottles);
+      await waitFor(() => expect(hook.result.current.bottles).toHaveLength(2));
+      return { ...fetches, result: hook.result };
+    }
+
+    const slotOf = (bottles: BottleInstance[], id: string) =>
+      bottles.find((b) => b.id === id)?.slot_position;
+
+    it('shows a bottle in an empty slot before the save finishes', async () => {
+      const { result, update } = await renderLoaded();
+      const { saves, settleNext } = mockSaves(update);
+
+      let moving!: Promise<boolean>;
+      act(() => {
+        moving = result.current.moveBottle('bottle-1', 5);
+      });
+      expect(slotOf(result.current.bottles, 'bottle-1')).toBe(5);
+
+      await act(async () => {
+        await settleNext();
+        expect(await moving).toBe(true);
+      });
+      expect(saves).toEqual([['bottle-1', 5]]);
+      expect(slotOf(result.current.bottles, 'bottle-1')).toBe(5);
+    });
+
+    it('swaps two bottles at once, then saves through a temporary slot', async () => {
+      const { result, update } = await renderLoaded();
+      const { saves, settleNext } = mockSaves(update);
+
+      let moving!: Promise<boolean>;
+      act(() => {
+        moving = result.current.moveBottle('bottle-1', 2);
+      });
+      expect(slotOf(result.current.bottles, 'bottle-1')).toBe(2);
+      expect(slotOf(result.current.bottles, 'bottle-2')).toBe(1);
+
+      await act(async () => {
+        await settleNext();
+        await settleNext();
+        await settleNext();
+        expect(await moving).toBe(true);
+      });
+      expect(saves).toEqual([
+        ['bottle-2', 9999],
+        ['bottle-1', 2],
+        ['bottle-2', 1],
+      ]);
+    });
+
+    it('reports a failed save and reloads what was saved', async () => {
+      const { result, update, respond } = await renderLoaded();
+      const { settleNext } = mockSaves(update);
+
+      let moving!: Promise<boolean>;
+      act(() => {
+        moving = result.current.moveBottle('bottle-1', 5);
+      });
+
+      await act(async () => {
+        await settleNext(new Error('Save failed'));
+        expect(await moving).toBe(false);
+      });
+      expect(result.current.error).toBe('Save failed');
+
+      await act(async () => respond('space-1', mockBottles));
+      await waitFor(() => expect(slotOf(result.current.bottles, 'bottle-1')).toBe(1));
+      expect(result.current.loading).toBe(false);
     });
   });
 });

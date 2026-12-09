@@ -16,7 +16,7 @@ vi.mock('@/hooks/useBottleOperations', () => ({
     loading: false,
     error: null,
     addBottleWithWine: vi.fn(),
-    updateBottle: vi.fn(),
+    moveBottle: vi.fn(),
     refetch: vi.fn(),
   }),
 }));

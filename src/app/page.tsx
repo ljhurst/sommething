@@ -44,15 +44,14 @@ export default function Home() {
   const { user, loading: authLoading } = useAuth();
   const { spaces, loading: spacesLoading, addSpace, getSpaceMembers } = useSpaces();
   const { currentSpace, selectSpace } = useCurrentSpace(spaces);
-  const { bottles, loading, error, addBottleWithWine, updateBottle, refetch } = useBottleOperations(
+  const { bottles, loading, error, addBottleWithWine, moveBottle, refetch } = useBottleOperations(
     currentSpace?.id
   );
   const bottleCounts = useSpaceBottleCounts(spaces, `${currentSpace?.id}:${bottles.length}`);
   const { updateWine, getWine } = useWines();
   const { consumeBottle } = useConsumption();
   const { isDragging, handleDragStart, handleDragEnd, handleDragCancel } = useDragAndDrop({
-    bottles,
-    updateBottle,
+    moveBottle,
   });
 
   const addModal = useModalState();
