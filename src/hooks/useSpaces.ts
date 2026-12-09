@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
+import { useKeyedLoad } from './useKeyedLoad';
 import { TABLES, ERROR_MESSAGES } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandling';
 import { getUserEmail } from '@/lib/userUtils';
@@ -12,13 +13,10 @@ export function useSpaces() {
   const { error, setError, execute, executeWithBool } = useSupabaseOperation();
   const [spaces, setSpaces] = useState<Space[]>([]);
   const key = user?.id ?? '';
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const latestKey = useRef(key);
+  const { loading, start } = useKeyedLoad(key);
 
   const fetchSpaces = useCallback(async () => {
-    const requestKey = user?.id ?? '';
-    latestKey.current = requestKey;
-    const isCurrent = () => latestKey.current === requestKey;
+    const load = start(key);
 
     try {
       setError(null);
@@ -34,13 +32,13 @@ export function useSpaces() {
         .order('created_at', { ascending: true });
 
       if (fetchError) throw fetchError;
-      if (isCurrent()) setSpaces(data || []);
+      if (load.isCurrent()) setSpaces(data || []);
     } catch (err) {
-      if (isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('spaces')));
+      if (load.isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('spaces')));
     } finally {
-      if (isCurrent()) setLoadedKey(requestKey);
+      load.finish();
     }
-  }, [user, setError]);
+  }, [user, key, start, setError]);
 
   const getSpace = useCallback(
     async (id: string): Promise<Space | null> => {
@@ -240,8 +238,7 @@ export function useSpaces() {
 
   return {
     spaces,
-    // Only a first load for this user counts; saves and refetches update in place.
-    loading: loadedKey !== key,
+    loading,
     error,
     addSpace,
     getSpace,

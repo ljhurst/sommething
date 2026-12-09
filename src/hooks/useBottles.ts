@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
+import { useKeyedLoad } from './useKeyedLoad';
 import { TABLES, ERROR_MESSAGES } from '@/lib/constants';
 import { getErrorMessage } from '@/lib/errorHandling';
 import { getUserEmail } from '@/lib/userUtils';
@@ -12,13 +13,10 @@ export function useBottles(spaceId?: string) {
   const { error, setError, execute, executeWithBool } = useSupabaseOperation();
   const [bottles, setBottles] = useState<BottleInstance[]>([]);
   const key = `${user?.id ?? ''}:${spaceId ?? ''}`;
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const latestKey = useRef(key);
+  const { loading, start } = useKeyedLoad(key);
 
   const fetchBottles = useCallback(async () => {
-    const requestKey = `${user?.id ?? ''}:${spaceId ?? ''}`;
-    latestKey.current = requestKey;
-    const isCurrent = () => latestKey.current === requestKey;
+    const load = start(key);
 
     try {
       setError(null);
@@ -50,13 +48,13 @@ export function useBottles(spaceId?: string) {
         }))
       );
 
-      if (isCurrent()) setBottles(bottlesWithUsers);
+      if (load.isCurrent()) setBottles(bottlesWithUsers);
     } catch (err) {
-      if (isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
+      if (load.isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
     } finally {
-      if (isCurrent()) setLoadedKey(requestKey);
+      load.finish();
     }
-  }, [user, spaceId, setError]);
+  }, [user, spaceId, key, start, setError]);
 
   const addBottle = useCallback(
     async (bottle: NewBottleInstance): Promise<BottleInstance | null> => {
@@ -131,8 +129,7 @@ export function useBottles(spaceId?: string) {
 
   return {
     bottles,
-    // Only a first load for this user and space counts; saves and refetches update in place.
-    loading: loadedKey !== key,
+    loading,
     error,
     addBottle,
     updateBottle,
