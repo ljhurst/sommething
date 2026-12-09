@@ -69,6 +69,15 @@ export default function Home() {
   const [view3D, setView3D] = useState(false);
   const [userRole, setUserRole] = useState<'owner' | 'editor' | 'viewer'>('owner');
 
+  const view = getHomeView({
+    authLoading,
+    signedIn: !!user,
+    spacesLoading,
+    hasSpaces: spaces.length > 0,
+    hasCurrentSpace: !!currentSpace,
+    bottlesLoading: loading,
+  });
+
   const displayCounts = useMemo(
     () =>
       currentSpace && !loading
@@ -203,7 +212,9 @@ export default function Home() {
         </div>
       )}
 
-      {!authLoading && !user && (
+      {view === 'loading' && <LoadingSpinner message="Loading your collection..." />}
+
+      {view === 'signedOut' && (
         <EmptyState
           title="Welcome to Sommething"
           message="Track your wine collection with elegance and ease. Sign in to get started."
@@ -212,48 +223,40 @@ export default function Home() {
         />
       )}
 
-      {(authLoading || (user && (loading || spacesLoading))) && (
-        <LoadingSpinner message="Loading your collection..." />
+      {view === 'noSpaces' && (
+        <EmptyState
+          icon={<WineGlassIcon className="w-16 h-16 text-wine-red" />}
+          title="Create Your First Space"
+          message="Get started by creating a storage space for your wine collection. You can create multiple spaces like fridges, cellars, or racks."
+          actionLabel="Create Your First Space"
+          onAction={createSpaceModal.open}
+        />
       )}
 
-      {user && !authLoading && !loading && !spacesLoading && (
+      {view === 'ready' && currentSpace && (
         <>
-          {spaces.length === 0 ? (
-            <EmptyState
-              icon={<WineGlassIcon className="w-16 h-16 text-wine-red" />}
-              title="Create Your First Space"
-              message="Get started by creating a storage space for your wine collection. You can create multiple spaces like fridges, cellars, or racks."
-              actionLabel="Create Your First Space"
-              onAction={createSpaceModal.open}
-            />
-          ) : (
-            <>
-              {isDesktop && currentSpace && (
-                <div className="flex justify-end mb-4">
-                  <Button onClick={() => setView3D(!view3D)} className="text-sm">
-                    {view3D ? '2D Grid' : '3D View'}
-                  </Button>
-                </div>
-              )}
+          {isDesktop && (
+            <div className="flex justify-end mb-4">
+              <Button onClick={() => setView3D(!view3D)} className="text-sm">
+                {view3D ? '2D Grid' : '3D View'}
+              </Button>
+            </div>
+          )}
 
-              {view3D && isDesktop ? (
-                <WineFridge3D bottles={bottles} onBottleClick={handleBottleClick} />
-              ) : (
-                currentSpace && (
-                  <WineFridgeGrid
-                    rows={currentSpace.rows}
-                    columns={currentSpace.columns}
-                    bottles={bottles}
-                    onBottleClick={handleBottleClick}
-                    onEmptySlotClick={handleEmptySlotClick}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
-                    onDragCancel={handleDragCancel}
-                    isDragging={isDragging}
-                  />
-                )
-              )}
-            </>
+          {view3D && isDesktop ? (
+            <WineFridge3D bottles={bottles} onBottleClick={handleBottleClick} />
+          ) : (
+            <WineFridgeGrid
+              rows={currentSpace.rows}
+              columns={currentSpace.columns}
+              bottles={bottles}
+              onBottleClick={handleBottleClick}
+              onEmptySlotClick={handleEmptySlotClick}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
+              onDragCancel={handleDragCancel}
+              isDragging={isDragging}
+            />
           )}
         </>
       )}
@@ -310,4 +313,25 @@ export default function Home() {
       )}
     </PageLayout>
   );
+}
+
+type HomeView = 'loading' | 'signedOut' | 'noSpaces' | 'ready';
+
+interface HomeLoadState {
+  authLoading: boolean;
+  signedIn: boolean;
+  spacesLoading: boolean;
+  hasSpaces: boolean;
+  hasCurrentSpace: boolean;
+  bottlesLoading: boolean;
+}
+
+function getHomeView(state: HomeLoadState): HomeView {
+  if (state.authLoading) return 'loading';
+  if (!state.signedIn) return 'signedOut';
+  if (state.spacesLoading) return 'loading';
+  if (!state.hasSpaces) return 'noSpaces';
+  // The current space is picked in an effect after the spaces arrive.
+  if (!state.hasCurrentSpace || state.bottlesLoading) return 'loading';
+  return 'ready';
 }
