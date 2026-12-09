@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { useBottles } from '@/hooks/useBottles';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
@@ -481,6 +481,141 @@ describe('useBottles', () => {
       });
 
       expect(success).toBe(false);
+    });
+  });
+
+  describe('loading', () => {
+    function deferred<T>() {
+      let resolve!: (value: T) => void;
+      const promise = new Promise<T>((r) => {
+        resolve = r;
+      });
+      return { promise, resolve };
+    }
+
+    function signIn() {
+      vi.mocked(useAuth).mockReturnValue({
+        user: mockUser,
+        session: null,
+        loading: false,
+        signUp: vi.fn(),
+        signIn: vi.fn(),
+        signOut: vi.fn(),
+      });
+      vi.mocked(supabase.rpc).mockImplementation(
+        vi.fn().mockResolvedValue({
+          data: 'test@example.com',
+          error: null,
+        }) as unknown as typeof supabase.rpc
+      );
+    }
+
+    // Each fetch for a space resolves when the test says so, to control response order.
+    function mockFetches() {
+      const pending = new Map<
+        string,
+        ReturnType<typeof deferred<{ data: BottleInstance[]; error: null }>>[]
+      >();
+      const update = vi.fn();
+      vi.mocked(supabase.from).mockImplementation((() => ({
+        select: () => ({
+          eq: (_column: string, spaceId: string) => ({
+            order: () => {
+              const d = deferred<{ data: BottleInstance[]; error: null }>();
+              pending.set(spaceId, [...(pending.get(spaceId) ?? []), d]);
+              return d.promise;
+            },
+          }),
+        }),
+        update,
+      })) as unknown as typeof supabase.from);
+      const respond = (spaceId: string, data: BottleInstance[]) => {
+        const queue = pending.get(spaceId) ?? [];
+        const next = queue.shift();
+        if (!next) throw new Error(`no pending fetch for ${spaceId}`);
+        next.resolve({ data, error: null });
+      };
+      return { respond, update };
+    }
+
+    it('stays false while a bottle update is saving', async () => {
+      signIn();
+      const { respond, update } = mockFetches();
+      const save = deferred<{ error: null }>();
+      update.mockReturnValue({ eq: () => save.promise });
+
+      const { result } = renderHook(() => useBottles('space-1'));
+      respond('space-1', mockBottles);
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      let saving!: Promise<boolean>;
+      act(() => {
+        saving = result.current.updateBottle('bottle-1', { slot_position: 5 });
+      });
+      expect(result.current.loading).toBe(false);
+
+      await act(async () => {
+        save.resolve({ error: null });
+        await saving;
+      });
+      expect(result.current.loading).toBe(false);
+    });
+
+    it('stays false during a refetch and keeps the bottles in place', async () => {
+      signIn();
+      const { respond } = mockFetches();
+
+      const { result } = renderHook(() => useBottles('space-1'));
+      respond('space-1', mockBottles);
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      let refetching!: Promise<void>;
+      act(() => {
+        refetching = result.current.refetch();
+      });
+      expect(result.current.loading).toBe(false);
+      expect(result.current.bottles).toHaveLength(2);
+
+      await act(async () => {
+        respond('space-1', [mockBottles[0]]);
+        await refetching;
+      });
+      expect(result.current.bottles).toHaveLength(1);
+    });
+
+    it('is true after switching space until that space has loaded', async () => {
+      signIn();
+      const { respond } = mockFetches();
+
+      const { result, rerender } = renderHook(({ spaceId }) => useBottles(spaceId), {
+        initialProps: { spaceId: 'space-1' },
+      });
+      respond('space-1', mockBottles);
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      rerender({ spaceId: 'space-2' });
+      expect(result.current.loading).toBe(true);
+
+      await act(async () => respond('space-2', [mockBottles[1]]));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+      expect(result.current.bottles).toEqual([expect.objectContaining({ id: 'bottle-2' })]);
+    });
+
+    it('ignores a slow response for a space that is no longer shown', async () => {
+      signIn();
+      const { respond } = mockFetches();
+
+      const { result, rerender } = renderHook(({ spaceId }) => useBottles(spaceId), {
+        initialProps: { spaceId: 'space-1' },
+      });
+      rerender({ spaceId: 'space-2' });
+
+      await act(async () => respond('space-2', [mockBottles[1]]));
+      await waitFor(() => expect(result.current.loading).toBe(false));
+
+      await act(async () => respond('space-1', mockBottles));
+      expect(result.current.loading).toBe(false);
+      expect(result.current.bottles).toEqual([expect.objectContaining({ id: 'bottle-2' })]);
     });
   });
 });

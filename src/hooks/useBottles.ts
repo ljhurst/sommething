@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
@@ -9,13 +9,18 @@ import type { BottleInstance, NewBottleInstance, UpdateBottleInstance } from '@/
 
 export function useBottles(spaceId?: string) {
   const { user } = useAuth();
-  const { loading, error, setError, execute, executeWithBool } = useSupabaseOperation();
+  const { error, setError, execute, executeWithBool } = useSupabaseOperation();
   const [bottles, setBottles] = useState<BottleInstance[]>([]);
-  const [fetchLoading, setFetchLoading] = useState(true);
+  const key = `${user?.id ?? ''}:${spaceId ?? ''}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const latestKey = useRef(key);
 
   const fetchBottles = useCallback(async () => {
+    const requestKey = `${user?.id ?? ''}:${spaceId ?? ''}`;
+    latestKey.current = requestKey;
+    const isCurrent = () => latestKey.current === requestKey;
+
     try {
-      setFetchLoading(true);
       setError(null);
 
       if (!user || !spaceId) {
@@ -45,11 +50,11 @@ export function useBottles(spaceId?: string) {
         }))
       );
 
-      setBottles(bottlesWithUsers);
+      if (isCurrent()) setBottles(bottlesWithUsers);
     } catch (err) {
-      setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
+      if (isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('bottles')));
     } finally {
-      setFetchLoading(false);
+      if (isCurrent()) setLoadedKey(requestKey);
     }
   }, [user, spaceId, setError]);
 
@@ -126,7 +131,8 @@ export function useBottles(spaceId?: string) {
 
   return {
     bottles,
-    loading: fetchLoading || loading,
+    // Only a first load for this user and space counts; saves and refetches update in place.
+    loading: loadedKey !== key,
     error,
     addBottle,
     updateBottle,

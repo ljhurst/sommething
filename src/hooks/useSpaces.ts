@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useSupabaseOperation } from './useSupabaseQuery';
@@ -9,13 +9,18 @@ import type { Space, SpaceMember, NewSpace, UpdateSpace } from '@/lib/types';
 
 export function useSpaces() {
   const { user } = useAuth();
-  const { loading, error, setError, execute, executeWithBool } = useSupabaseOperation();
+  const { error, setError, execute, executeWithBool } = useSupabaseOperation();
   const [spaces, setSpaces] = useState<Space[]>([]);
-  const [fetchLoading, setFetchLoading] = useState(true);
+  const key = user?.id ?? '';
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const latestKey = useRef(key);
 
   const fetchSpaces = useCallback(async () => {
+    const requestKey = user?.id ?? '';
+    latestKey.current = requestKey;
+    const isCurrent = () => latestKey.current === requestKey;
+
     try {
-      setFetchLoading(true);
       setError(null);
 
       if (!user) {
@@ -29,11 +34,11 @@ export function useSpaces() {
         .order('created_at', { ascending: true });
 
       if (fetchError) throw fetchError;
-      setSpaces(data || []);
+      if (isCurrent()) setSpaces(data || []);
     } catch (err) {
-      setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('spaces')));
+      if (isCurrent()) setError(getErrorMessage(err, ERROR_MESSAGES.FETCH_FAILED('spaces')));
     } finally {
-      setFetchLoading(false);
+      if (isCurrent()) setLoadedKey(requestKey);
     }
   }, [user, setError]);
 
@@ -235,7 +240,8 @@ export function useSpaces() {
 
   return {
     spaces,
-    loading: fetchLoading || loading,
+    // Only a first load for this user counts; saves and refetches update in place.
+    loading: loadedKey !== key,
     error,
     addSpace,
     getSpace,
