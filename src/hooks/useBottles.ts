@@ -122,15 +122,13 @@ export function useBottles(spaceId?: string) {
       const sourceSlot = source.slot_position;
       const target = bottles.find((b) => b.slot_position === targetSlot);
 
-      setBottles((prev) =>
-        prev
-          .map((b) => {
-            if (b.id === source.id) return { ...b, slot_position: targetSlot };
-            if (b.id === target?.id) return { ...b, slot_position: sourceSlot };
-            return b;
-          })
-          .sort((a, b) => a.slot_position - b.slot_position)
-      );
+      const moved = new Map([[source.id, targetSlot]]);
+      const original = new Map([[source.id, sourceSlot]]);
+      if (target) {
+        moved.set(target.id, sourceSlot);
+        original.set(target.id, targetSlot);
+      }
+      setBottles((prev) => withSlots(prev, moved));
 
       const saves: SlotSave[] = target
         ? [
@@ -148,7 +146,9 @@ export function useBottles(spaceId?: string) {
         await run;
         return true;
       } catch (err) {
-        // Reload what was actually saved; the refetch clears errors as it starts, so set ours after.
+        // Put the move back, then reload in case a swap saved partway. The reload clears
+        // errors as it starts, so set ours after it.
+        setBottles((prev) => withSlots(prev, original));
         void fetchBottles();
         setError(getErrorMessage(err, ERROR_MESSAGES.UPDATE_FAILED('bottle')));
         return false;
@@ -184,6 +184,15 @@ export function useBottles(spaceId?: string) {
     deleteBottle,
     refetch: fetchBottles,
   };
+}
+
+function withSlots(bottles: BottleInstance[], slots: Map<string, number>): BottleInstance[] {
+  return bottles
+    .map((b) => {
+      const slot = slots.get(b.id);
+      return slot === undefined ? b : { ...b, slot_position: slot };
+    })
+    .sort((a, b) => a.slot_position - b.slot_position);
 }
 
 interface SlotSave {

@@ -484,6 +484,8 @@ describe('useBottles', () => {
     });
   });
 
+  type FetchResult = { data: BottleInstance[] | null; error: Error | null };
+
   function deferred<T>() {
     let resolve!: (value: T) => void;
     const promise = new Promise<T>((r) => {
@@ -511,16 +513,13 @@ describe('useBottles', () => {
 
   // Each fetch for a space resolves when the test says so, to control response order.
   function mockFetches() {
-    const pending = new Map<
-      string,
-      ReturnType<typeof deferred<{ data: BottleInstance[]; error: null }>>[]
-    >();
+    const pending = new Map<string, ReturnType<typeof deferred<FetchResult>>[]>();
     const update = vi.fn();
     vi.mocked(supabase.from).mockImplementation((() => ({
       select: () => ({
         eq: (_column: string, spaceId: string) => ({
           order: () => {
-            const d = deferred<{ data: BottleInstance[]; error: null }>();
+            const d = deferred<FetchResult>();
             pending.set(spaceId, [...(pending.get(spaceId) ?? []), d]);
             return d.promise;
           },
@@ -528,11 +527,15 @@ describe('useBottles', () => {
       }),
       update,
     })) as unknown as typeof supabase.from);
-    const respond = (spaceId: string, data: BottleInstance[]) => {
+    const respond = (
+      spaceId: string,
+      data: BottleInstance[] | null,
+      error: Error | null = null
+    ) => {
       const queue = pending.get(spaceId) ?? [];
       const next = queue.shift();
       if (!next) throw new Error(`no pending fetch for ${spaceId}`);
-      next.resolve({ data, error: null });
+      next.resolve({ data, error });
     };
     return { respond, update };
   }
@@ -711,6 +714,26 @@ describe('useBottles', () => {
       await act(async () => respond('space-1', mockBottles));
       await waitFor(() => expect(slotOf(result.current.bottles, 'bottle-1')).toBe(1));
       expect(result.current.loading).toBe(false);
+    });
+
+    it('puts the bottles back when neither the save nor the reload gets through', async () => {
+      const { result, update, respond } = await renderLoaded();
+      const { settleNext } = mockSaves(update);
+
+      let moving!: Promise<boolean>;
+      act(() => {
+        moving = result.current.moveBottle('bottle-1', 2);
+      });
+
+      await act(async () => {
+        await settleNext(new Error('Offline'));
+        expect(await moving).toBe(false);
+      });
+      await act(async () => respond('space-1', null, new Error('Offline')));
+
+      expect(slotOf(result.current.bottles, 'bottle-1')).toBe(1);
+      expect(slotOf(result.current.bottles, 'bottle-2')).toBe(2);
+      expect(result.current.error).toBeTruthy();
     });
   });
 });
