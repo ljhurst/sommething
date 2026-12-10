@@ -59,12 +59,10 @@ class Logger {
         break;
 
       case 'warn':
-        // eslint-disable-next-line no-console
         console.warn(this.formatMessage(level, message, context));
         break;
 
       case 'error':
-        // eslint-disable-next-line no-console
         console.error(this.formatMessage(level, message, context), error);
         if (this.isProduction && error) {
           this.sendToExternalService(entry);
